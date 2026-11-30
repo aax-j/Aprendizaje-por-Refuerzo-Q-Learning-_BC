@@ -1,0 +1,19 @@
+# Librerías estrictamente permitidas — Grupo 3: Q-Learning
+# Consultar RESTRICCIONES.md antes de instalar o agregar dependencias.
+
+# --- Permitido en el modelo propio (src/modelo_propio.py) y análisis ---
+numpy==2.4.0
+pandas==2.3.3
+matplotlib==3.10.8
+
+# --- Permitido SOLO fuera del modelo propio ---
+# Entornos de aprendizaje por refuerzo (CliffWalking, FrozenLake, Taxi)
+gymnasium==1.0.0
+
+# Simulador interactivo (C6 / E4) — alternativa permitida: gradio
+streamlit==1.41.1
+
+# Pruebas unitarias (C4) y cuadernos (C5 / Demo)
+pytest==9.0.2
+jupyter==1.1.1
+ipykernel==6.29.5
