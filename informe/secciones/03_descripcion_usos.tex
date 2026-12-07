@@ -27,18 +27,15 @@ Durante su ejecución, el algoritmo no recibe una matriz fija de característica
 \caption{Entradas y salidas de \textit{Q-Learning} tabular.}
 \label{tab:entradas_salidas_qlearning}
 \small
-\begin{tabularx}{\columnwidth}{@{} l X @{}}
+\begin{tabularx}{\columnwidth}{@{} p{2.15cm} X @{}}
 \toprule
 \textbf{Categoría} & \textbf{Elementos principales} \\
 \midrule
-\textbf{Entradas de} & Espacio discreto de estados $\mathcal{S}$ y acciones $\mathcal{A}$; \\
-\textbf{interacción} & señal escalar de recompensa $r_{t+1}$ y transiciones observadas $(s_t, a_t, r_{t+1}, s_{t+1})$. \\
-\addlinespace[3pt]
-\textbf{Hiperparámetros} & Tasa de aprendizaje $\alpha \in (0, 1]$, factor de descuento $\gamma \in [0, 1)$, tasa de exploración $\varepsilon$ (y su esquema de decaimiento), número de episodios y semilla aleatoria (\texttt{random\_state}). \\
+\textbf{Entradas de interacción} & Espacio discreto de estados $\mathcal{S}$ y acciones $\mathcal{A}$; señal escalar de recompensa $r_{t+1}$ y transiciones observadas $(s_t, a_t, r_{t+1}, s_{t+1})$. \\
+\addlinespace[4pt]
+\textbf{Hiperparámetros} & Tasa de aprendizaje $\alpha \in (0, 1]$, factor de descuento $\gamma \in [0, 1)$, tasa de exploración $\varepsilon$ (y su decaimiento), número de episodios y semilla (\texttt{random\_state}). \\
 \midrule
-\textbf{Salidas del} & Tabla aprendida de valores acción-estado $Q(s, a)$ de dimensión $|\mathcal{S}| \times |\mathcal{A}|$; \\
-\textbf{modelo} & política óptima aproximada $\pi^*(s) = \arg\max_{a} Q(s, a)$; \\
- & historial de recompensas, longitudes y trayectorias por episodio. \\
+\textbf{Salidas del modelo} & Tabla de valores acción-estado $Q(s, a)$ de dimensión $|\mathcal{S}| \times |\mathcal{A}|$; política óptima aproximada $\pi^*(s) = \arg\max_{a} Q(s, a)$; e historial de recompensas, longitudes y trayectorias por episodio. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -55,7 +52,7 @@ La capacidad de \textit{Q-Learning} para optimizar secuencias de decisiones sin 
 
 \subsection{Ventajas, limitaciones y supuestos}
 
-Evaluar la idoneidad de \textit{Q-Learning} tabular exige contrastar sus fortalezas con sus restricciones estructurales y las hipótesis que requiere el entorno:
+Evaluar cuándo conviene aplicar \textit{Q-Learning} tabular exige contrastar sus fortalezas con sus restricciones estructurales y los supuestos del entorno. En términos prácticos, resulta idóneo en problemas de control discreto de tamaño pequeño o mediano donde se desconoce el modelo de transición y se valora la interpretabilidad; por el contrario, no conviene utilizarlo de forma tabular en espacios continuos sin discretización ni en dominios con millones de estados.
 
 \begin{itemize}
     \item \textbf{Ventajas:} No precisa conocer la dinámica interna de transición $P(s'|s,a)$ del entorno; posee garantías teóricas de convergencia hacia la política óptima bajo condiciones estándar \cite{watkins1992qlearning}; su implementación es ligera e interpretable, ya que la tabla $Q$ permite inspeccionar directamente qué acción prefiere el agente en cada estado.

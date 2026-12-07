@@ -64,12 +64,12 @@ Si el agente eligiera siempre la acción con mayor valor $Q$ estimado, podría q
 \begin{equation}
     a_t =
     \begin{cases}
-        \arg\max_{a \in \mathcal{A}} Q(s_t, a), & \text{con probabilidad } 1 - \varepsilon, \\
-        \text{acción aleatoria uniforme en } \mathcal{A}, & \text{con probabilidad } \varepsilon.
+        \arg\max_{a \in \mathcal{A}} Q(s_t, a), & \text{con prob. } 1 - \varepsilon, \\
+        \text{acción aleatoria en } \mathcal{A}, & \text{con prob. } \varepsilon.
     \end{cases}
     \label{eq:eps_greedy}
 \end{equation}
-Para garantizar determinismo reproducible cuando existen múltiples acciones con el mismo valor máximo en $\arg\max_{a} Q(s_t, a)$, se adopta la convención estándar de seleccionar la acción de \textbf{menor índice numérico}.
+donde la selección aleatoria es uniforme sobre $\mathcal{A}$. Para garantizar determinismo reproducible cuando existen múltiples acciones con el mismo valor máximo en $\arg\max_{a} Q(s_t, a)$, se adopta la convención estándar de seleccionar la acción de \textbf{menor índice numérico}.
 
 Durante el entrenamiento suele aplicarse un esquema de decaimiento de $\varepsilon$ para transicionar de una fase exploratoria inicial hacia una explotación progresiva. En el decaimiento exponencial por episodio $e$:
 \begin{equation}
@@ -137,23 +137,23 @@ Para verificar manualmente la regla de la Ecuación~\eqref{eq:qlearning_update} 
 \end{itemize}
 
 \paragraph{Traza paso a paso (3 episodios controlados)}
-Se ejecutan tres episodios consecutivos desde $s_0 = 0$: los Episodios~1 y~2 siguen la secuencia de acciones $[1, 1, 2, 2]$ (bordeando la trampa hacia la meta) para evidenciar la propagación hacia atrás del valor $Q$, y el Episodio~3 ejecuta $[1, 2]$ para ilustrar la actualización de una penalización terminal.
+Se ejecutan tres episodios consecutivos desde $s_0 = 0$ con secuencias de acciones fijadas de forma controlada (independientes de una política estocástica, para verificar de manera exacta la actualización TD y los casos terminales): los Episodios~1 y~2 siguen $[1, 1, 2, 2]$ (bordeando la trampa hacia la meta) para evidenciar la propagación hacia atrás del valor $Q$, y el Episodio~3 ejecuta $[1, 2]$ para ilustrar la actualización de una penalización terminal.
 
 \textbf{Episodio 1} (secuencia $[1, 1, 2, 2]$):
 \begin{enumerate}
-    \item $(s=0, a=1 \to s'=1, r=-1)$: $\max_{a'} Q(1,a') = 0$.
+    \item $(s=0, a=1 \to s'=1, r=-1)$, con $\max_{a'} Q(1,a') = 0$:
     \[
         Q(0,1) \leftarrow 0 + 0{,}5\bigl[-1 + 0{,}9(0) - 0\bigr] = -0{,}50.
     \]
-    \item $(s=1, a=1 \to s'=2, r=-1)$: $\max_{a'} Q(2,a') = 0$.
+    \item $(s=1, a=1 \to s'=2, r=-1)$, con $\max_{a'} Q(2,a') = 0$:
     \[
         Q(1,1) \leftarrow 0 + 0{,}5\bigl[-1 + 0{,}9(0) - 0\bigr] = -0{,}50.
     \]
-    \item $(s=2, a=2 \to s'=5, r=-1)$: $\max_{a'} Q(5,a') = 0$.
+    \item $(s=2, a=2 \to s'=5, r=-1)$, con $\max_{a'} Q(5,a') = 0$:
     \[
         Q(2,2) \leftarrow 0 + 0{,}5\bigl[-1 + 0{,}9(0) - 0\bigr] = -0{,}50.
     \]
-    \item $(s=5, a=2 \to s'=8\text{ [terminal]}, r=+10)$: $\max_{a'} Q(8,a') = 0$.
+    \item $(s=5, a=2 \to s'=8\text{ [terminal]}, r=+10)$, donde $\max_{a'} Q(8,a') = 0$:
     \[
         Q(5,2) \leftarrow 0 + 0{,}5\bigl[10 + 0 - 0\bigr] = 5{,}00.
     \]
@@ -161,19 +161,19 @@ Se ejecutan tres episodios consecutivos desde $s_0 = 0$: los Episodios~1 y~2 sig
 
 \textbf{Episodio 2} (secuencia $[1, 1, 2, 2]$, propagación hacia atrás):
 \begin{enumerate}
-    \item $(s=0, a=1 \to s'=1, r=-1)$: $\max_{a'} Q(1,a') = \max(0, -0{,}50, 0, 0) = 0$.
+    \item $(s=0, a=1 \to s'=1, r=-1)$, con $\max_{a'} Q(1,a') = \max(0, -0{,}50, 0, 0) = 0$:
     \[
         Q(0,1) \leftarrow -0{,}50 + 0{,}5\bigl[-1 + 0 - (-0{,}50)\bigr] = -0{,}75.
     \]
-    \item $(s=1, a=1 \to s'=2, r=-1)$: $\max_{a'} Q(2,a') = \max(0, 0, -0{,}50, 0) = 0$.
+    \item $(s=1, a=1 \to s'=2, r=-1)$, con $\max_{a'} Q(2,a') = \max(0, 0, -0{,}50, 0) = 0$:
     \[
         Q(1,1) \leftarrow -0{,}50 + 0{,}5\bigl[-1 + 0 - (-0{,}50)\bigr] = -0{,}75.
     \]
-    \item $(s=2, a=2 \to s'=5, r=-1)$: $\max_{a'} Q(5,a') = \max(0, 0, 5{,}00, 0) = 5{,}00$. Aquí el valor aprendido en $s=5$ se propaga hacia $s=2$:
+    \item $(s=2, a=2 \to s'=5, r=-1)$, con $\max_{a'} Q(5,a') = \max(0, 0, 5{,}00, 0) = 5{,}00$. Aquí el valor aprendido en $s=5$ se propaga hacia $s=2$:
     \[
         Q(2,2) \leftarrow -0{,}50 + 0{,}5\bigl[-1 + 0{,}9(5{,}00) - (-0{,}50)\bigr] = 1{,}50.
     \]
-    \item $(s=5, a=2 \to s'=8\text{ [terminal]}, r=+10)$: $\max_{a'} Q(8,a') = 0$.
+    \item $(s=5, a=2 \to s'=8\text{ [terminal]}, r=+10)$, donde $\max_{a'} Q(8,a') = 0$:
     \[
         Q(5,2) \leftarrow 5{,}00 + 0{,}5\bigl[10 + 0 - 5{,}00\bigr] = 7{,}50.
     \]
@@ -181,11 +181,11 @@ Se ejecutan tres episodios consecutivos desde $s_0 = 0$: los Episodios~1 y~2 sig
 
 \textbf{Episodio 3} (secuencia $[1, 2]$, caída en la trampa):
 \begin{enumerate}
-    \item $(s=0, a=1 \to s'=1, r=-1)$: $\max_{a'} Q(1,a') = 0$.
+    \item $(s=0, a=1 \to s'=1, r=-1)$, con $\max_{a'} Q(1,a') = 0$:
     \[
         Q(0,1) \leftarrow -0{,}75 + 0{,}5\bigl[-1 + 0 - (-0{,}75)\bigr] = -0{,}875.
     \]
-    \item $(s=1, a=2 \to s'=4\text{ [terminal]}, r=-10)$: $\max_{a'} Q(4,a') = 0$.
+    \item $(s=1, a=2 \to s'=4\text{ [terminal]}, r=-10)$, donde $\max_{a'} Q(4,a') = 0$:
     \[
         Q(1,2) \leftarrow 0 + 0{,}5\bigl[-10 + 0 - 0\bigr] = -5{,}00.
     \]
