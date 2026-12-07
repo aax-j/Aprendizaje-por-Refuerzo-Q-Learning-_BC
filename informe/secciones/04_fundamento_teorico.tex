@@ -58,7 +58,7 @@ donde cada componente cumple una función precisa:
 \paragraph{Naturaleza fuera de política (\textit{off-policy})}
 \textit{Q-Learning} es un algoritmo \textit{off-policy} porque la acción $a_t$ ejecutada en el entorno proviene de una \textit{política de comportamiento} que incorpora exploración (como $\varepsilon$-voraz), mientras que el término $\max_{a'} Q(s_{t+1}, a')$ en la Ecuación~\eqref{eq:qlearning_update} evalúa la transición asumiendo una \textit{política objetivo} estrictamente voraz \cite{sutton2018reinforcement}. Gracias a esta separación, el agente puede aprender directamente $Q^{*}$ incluso mientras ejecuta acciones exploratorias subóptimas.
 
-\subsection{Exploración frente a explotación: política $\varepsilon$-voraz}
+\subsection{Exploración frente a explotación: política \texorpdfstring{$\varepsilon$}{épsilon}-voraz}
 
 Si el agente eligiera siempre la acción con mayor valor $Q$ estimado, podría quedar atrapado en una ruta subóptima sin descubrir recompensas superiores. Para equilibrar la \textbf{exploración} (probar acciones nuevas) con la \textbf{explotación} (aprovechar el conocimiento adquirido), se utiliza la política $\varepsilon$-voraz (\textit{$\varepsilon$-greedy}):
 \begin{equation}
@@ -108,7 +108,7 @@ Cuadrícula $3 \times 3$ (ejemplo a mano) & $9$ & $4$ & $36$ \\
 \end{tabularx}
 \end{table}
 
-\subsection{Ejemplo resuelto a mano en cuadrícula $3 \times 3$}
+\subsection{Ejemplo resuelto a mano en cuadrícula \texorpdfstring{$3 \times 3$}{3x3}}
 \label{subsec:ejemplo_a_mano}
 
 Para verificar manualmente la regla de la Ecuación~\eqref{eq:qlearning_update} y establecer una referencia exacta para las pruebas unitarias del proyecto, se define el entorno determinista \texttt{Cuadricula3x3} con $|\mathcal{S}| = 9$ estados indexados por fila y columna como $s = 3r + c$ ($r, c \in \{0, 1, 2\}$) y $|\mathcal{A}| = 4$ acciones: $0=\text{Arriba}$, $1=\text{Derecha}$, $2=\text{Abajo}$ y $3=\text{Izquierda}$.
