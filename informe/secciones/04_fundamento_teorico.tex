@@ -1,0 +1,211 @@
+\section{Fundamento teórico}
+\label{sec:fundamento_teorico}
+
+\subsection{Formulación mediante Procesos de Decisión de Markov}
+
+El problema de toma de decisiones secuenciales abordado por \textit{Q-Learning} se formaliza matemáticamente como un Proceso de Decisión de Markov (MDP, por sus siglas en inglés), definido por la tupla $\langle \mathcal{S}, \mathcal{A}, P, R, \gamma \rangle$ \cite{sutton2018reinforcement}:
+\begin{itemize}
+    \item $\mathcal{S}$: conjunto finito y discreto de estados posibles del entorno.
+    \item $\mathcal{A}$: conjunto finito y discreto de acciones disponibles para el agente.
+    \item $P(s' \mid s, a) = \Pr(S_{t+1} = s' \mid S_t = s, A_t = a)$: función de probabilidad de transición al estado $s'$ tras ejecutar la acción $a$ en el estado $s$.
+    \item $R(s, a, s') = \mathbb{E}[R_{t+1} \mid S_t = s, A_t = a, S_{t+1} = s']$: función de recompensa escalar esperada por la transición.
+    \item $\gamma \in [0, 1)$: factor de descuento, que pondera el valor presente de las recompensas futuras (valores cercanos a $0$ producen un agente miope y valores cercanos a $1$ priorizan el largo plazo).
+\end{itemize}
+
+En cada instante discreto $t$, el agente sigue una política $\pi(a \mid s)$ que asigna acciones a estados. El objetivo de optimización consiste en maximizar el \textbf{retorno descontado acumulado} esperado a partir del instante $t$:
+\begin{equation}
+    G_t = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1} = R_{t+1} + \gamma G_{t+1}.
+    \label{eq:retorno_descontado}
+\end{equation}
+
+Para evaluar la calidad de ejecutar una acción $a$ en un estado $s$ y continuar después bajo la política $\pi$, se define la \textbf{función de valor acción-estado}:
+\begin{equation}
+    Q^{\pi}(s, a) = \mathbb{E}_{\pi} \left[ G_t \mid S_t = s, A_t = a \right].
+    \label{eq:funcion_q}
+\end{equation}
+
+El criterio de optimalidad busca la función de valor óptima $Q^{*}(s, a) = \max_{\pi} Q^{\pi}(s, a)$ para todo $(s, a) \in \mathcal{S} \times \mathcal{A}$, a partir de la cual se obtiene de forma directa la política determinista óptima:
+\begin{equation}
+    \pi^{*}(s) = \arg\max_{a \in \mathcal{A}} Q^{*}(s, a).
+    \label{eq:politica_optima}
+\end{equation}
+
+\subsection{Ecuación de Bellman y actualización por Diferencia Temporal}
+
+Por el principio de optimalidad de Bellman \cite{bellman1957dynamic}, la función $Q^{*}(s, a)$ satisface la siguiente relación recursiva conocida como \textbf{ecuación de optimalidad de Bellman} \cite{sutton2018reinforcement}:
+\begin{equation}
+    Q^{*}(s, a) = \sum_{s' \in \mathcal{S}} P(s' \mid s, a) \left[ R(s, a, s') + \gamma \max_{a' \in \mathcal{A}} Q^{*}(s', a') \right].
+    \label{eq:bellman_q}
+\end{equation}
+
+Cuando las dinámicas $P$ y $R$ son conocidas, la Ecuación~\eqref{eq:bellman_q} puede resolverse mediante programación dinámica (por ejemplo, iteración de valores). Sin embargo, en el escenario libre de modelo (\textit{model-free}), el agente desconoce $P$ y $R$. \textit{Q-Learning} \cite{watkins1989learning, watkins1992qlearning} aproxima $Q^{*}$ de manera incremental mediante aprendizaje por diferencia temporal $\text{TD}(0)$, actualizando la entrada correspondiente tras cada transición observada $(s_t, a_t, r_{t+1}, s_{t+1})$:
+\begin{equation}
+\begin{aligned}
+    Q(s_t, a_t) \leftarrow\;& Q(s_t, a_t) \\
+    &+ \alpha \left[ r_{t+1} + \gamma \max_{a' \in \mathcal{A}} Q(s_{t+1}, a') - Q(s_t, a_t) \right],
+\end{aligned}
+\label{eq:qlearning_update}
+\end{equation}
+donde cada componente cumple una función precisa:
+\begin{itemize}
+    \item $Q(s_t, a_t)$: estimación vigente del valor del par estado-acción.
+    \item $\alpha \in (0, 1]$: tasa de aprendizaje que regula cuánto peso recibe la nueva evidencia frente al conocimiento previo.
+    \item $y_t = r_{t+1} + \gamma \max_{a'} Q(s_{t+1}, a')$: \textbf{objetivo TD}, que combina la recompensa inmediata observada con la estimación descontada del mejor valor alcanzable desde $s_{t+1}$ (\textit{bootstrapping}).
+    \item $\delta_t = y_t - Q(s_t, a_t)$: \textbf{error TD}, que mide la discrepancia entre el objetivo estimado y el valor actual.
+    \item \textbf{Tratamiento de estados terminales:} si $s_{t+1}$ es un estado terminal, no existen acciones futuras posibles, por lo que $\max_{a'} Q(s_{t+1}, a') = 0$ y el objetivo TD se reduce a $y_t = r_{t+1}$.
+\end{itemize}
+
+\paragraph{Naturaleza fuera de política (\textit{off-policy})}
+\textit{Q-Learning} es un algoritmo \textit{off-policy} porque la acción $a_t$ ejecutada en el entorno proviene de una \textit{política de comportamiento} que incorpora exploración (como $\varepsilon$-voraz), mientras que el término $\max_{a'} Q(s_{t+1}, a')$ en la Ecuación~\eqref{eq:qlearning_update} evalúa la transición asumiendo una \textit{política objetivo} estrictamente voraz \cite{sutton2018reinforcement}. Gracias a esta separación, el agente puede aprender directamente $Q^{*}$ incluso mientras ejecuta acciones exploratorias subóptimas.
+
+\subsection{Exploración frente a explotación: política $\varepsilon$-voraz}
+
+Si el agente eligiera siempre la acción con mayor valor $Q$ estimado, podría quedar atrapado en una ruta subóptima sin descubrir recompensas superiores. Para equilibrar la \textbf{exploración} (probar acciones nuevas) con la \textbf{explotación} (aprovechar el conocimiento adquirido), se utiliza la política $\varepsilon$-voraz (\textit{$\varepsilon$-greedy}):
+\begin{equation}
+    a_t =
+    \begin{cases}
+        \arg\max_{a \in \mathcal{A}} Q(s_t, a), & \text{con probabilidad } 1 - \varepsilon, \\
+        \text{acción aleatoria uniforme en } \mathcal{A}, & \text{con probabilidad } \varepsilon.
+    \end{cases}
+    \label{eq:eps_greedy}
+\end{equation}
+Para garantizar determinismo reproducible cuando existen múltiples acciones con el mismo valor máximo en $\arg\max_{a} Q(s_t, a)$, se adopta la convención estándar de seleccionar la acción de \textbf{menor índice numérico}.
+
+Durante el entrenamiento suele aplicarse un esquema de decaimiento de $\varepsilon$ para transicionar de una fase exploratoria inicial hacia una explotación progresiva. En el decaimiento exponencial por episodio $e$:
+\begin{equation}
+    \varepsilon_e = \max\left(\varepsilon_{\min},\; \varepsilon_0 \cdot d^{\,e}\right), \quad 0 < d < 1,
+    \label{eq:eps_decay}
+\end{equation}
+aunque también es común el decaimiento lineal hasta alcanzar el piso mínimo $\varepsilon_{\min}$.
+
+\subsection{Condiciones de convergencia y conteo de parámetros}
+
+Watkins y Dayan \cite{watkins1992qlearning} demostraron que, en un MDP finito y estacionario con recompensas acotadas, los valores $Q_t(s, a)$ convergen con probabilidad~$1$ hacia $Q^{*}(s, a)$ si se cumplen dos condiciones: (1)~todos los pares estado-acción $(s, a)$ se visitan y actualizan infinitas veces, y (2)~la secuencia de tasas de aprendizaje $\alpha_t(s, a)$ satisface las condiciones de aproximación estocástica de Robbins-Monro \cite{robbins1951stochastic}:
+\begin{equation}
+    \sum_{t=0}^{\infty} \alpha_t(s, a) = \infty
+    \qquad \text{y} \qquad
+    \sum_{t=0}^{\infty} \alpha_t^{2}(s, a) < \infty.
+    \label{eq:robbins_monro}
+\end{equation}
+En la práctica experimental es habitual emplear una tasa $\alpha$ constante y pequeña para simplificar el ajuste y mantener capacidad de adaptación, aceptando una oscilación acotada alrededor del óptimo en entornos estocásticos.
+
+En cuanto a complejidad espacial, \textit{Q-Learning} tabular almacena una matriz bidimensional $Q \in \mathbb{R}^{|\mathcal{S}| \times |\mathcal{A}|}$, por lo que el número exacto de parámetros aprendibles es $|\mathcal{S}| \times |\mathcal{A}|$. La Tabla~\ref{tab:parametros_entornos} detalla el conteo exacto para los entornos empleados en este estudio.
+
+\begin{table}[htbp]
+\centering
+\caption{Conteo exacto de parámetros aprendibles ($|\mathcal{S}| \times |\mathcal{A}|$) por entorno.}
+\label{tab:parametros_entornos}
+\small
+\begin{tabularx}{\columnwidth}{@{} X r r r @{}}
+\toprule
+\textbf{Entorno} & $|\mathcal{S}|$ & $|\mathcal{A}|$ & \textbf{Parámetros} \\
+\midrule
+Cuadrícula $3 \times 3$ (ejemplo a mano) & $9$ & $4$ & $36$ \\
+\texttt{FrozenLake-v1} ($4 \times 4$) & $16$ & $4$ & $64$ \\
+\texttt{CliffWalking} ($4 \times 12$) & $48$ & $4$ & $192$ \\
+\texttt{Taxi-v3} & $500$ & $6$ & $3\,000$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Ejemplo resuelto a mano en cuadrícula $3 \times 3$}
+\label{subsec:ejemplo_a_mano}
+
+Para verificar manualmente la regla de la Ecuación~\eqref{eq:qlearning_update} y establecer una referencia exacta para las pruebas unitarias del proyecto, se define el entorno determinista \texttt{Cuadricula3x3} con $|\mathcal{S}| = 9$ estados indexados por fila y columna como $s = 3r + c$ ($r, c \in \{0, 1, 2\}$) y $|\mathcal{A}| = 4$ acciones: $0=\text{Arriba}$, $1=\text{Derecha}$, $2=\text{Abajo}$ y $3=\text{Izquierda}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Disposición de estados del entorno \texttt{Cuadricula3x3}.}
+\label{tab:mapa_3x3}
+\small
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{0 (Inicio $S$)} & 1 & 2 \\
+\hline
+3 & \textbf{4 (Trampa $P$, $-10$)} & 5 \\
+\hline
+6 & 7 & \textbf{8 (Meta $G$, $+10$)} \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Reglas y configuración cerrada}
+\begin{itemize}
+    \item \textbf{Estados especiales:} inicio en $s_0 = 0$; celda de penalización terminal en $s = 4$ ($r = -10$); meta terminal en $s = 8$ ($r = +10$).
+    \item \textbf{Transiciones y recompensas:} moverse a cualquier celda normal ($0, 1, 2, 3, 5, 6, 7$) otorga $r = -1$. Si una acción intenta salir de los bordes de la cuadrícula, el agente permanece en el mismo estado ($s' = s$) y recibe $r = -1$.
+    \item \textbf{Hiperparámetros e inicialización:} $\alpha = 0{,}5$, $\gamma = 0{,}9$, tabla inicial $Q_0(s, a) = 0$ para todo $(s, a)$ ($36$ parámetros), y desempate determinista en $\arg\max$ por menor índice ($0 < 1 < 2 < 3$).
+\end{itemize}
+
+\paragraph{Traza paso a paso (3 episodios controlados)}
+Se ejecutan tres episodios consecutivos desde $s_0 = 0$: los Episodios~1 y~2 siguen la secuencia de acciones $[1, 1, 2, 2]$ (bordeando la trampa hacia la meta) para evidenciar la propagación hacia atrás del valor $Q$, y el Episodio~3 ejecuta $[1, 2]$ para ilustrar la actualización de una penalización terminal.
+
+\textbf{Episodio 1} (secuencia $[1, 1, 2, 2]$):
+\begin{enumerate}
+    \item $(s=0, a=1 \to s'=1, r=-1)$: $\max_{a'} Q(1,a') = 0$.
+    \[
+        Q(0,1) \leftarrow 0 + 0{,}5\bigl[-1 + 0{,}9(0) - 0\bigr] = -0{,}50.
+    \]
+    \item $(s=1, a=1 \to s'=2, r=-1)$: $\max_{a'} Q(2,a') = 0$.
+    \[
+        Q(1,1) \leftarrow 0 + 0{,}5\bigl[-1 + 0{,}9(0) - 0\bigr] = -0{,}50.
+    \]
+    \item $(s=2, a=2 \to s'=5, r=-1)$: $\max_{a'} Q(5,a') = 0$.
+    \[
+        Q(2,2) \leftarrow 0 + 0{,}5\bigl[-1 + 0{,}9(0) - 0\bigr] = -0{,}50.
+    \]
+    \item $(s=5, a=2 \to s'=8\text{ [terminal]}, r=+10)$: $\max_{a'} Q(8,a') = 0$.
+    \[
+        Q(5,2) \leftarrow 0 + 0{,}5\bigl[10 + 0 - 0\bigr] = 5{,}00.
+    \]
+\end{enumerate}
+
+\textbf{Episodio 2} (secuencia $[1, 1, 2, 2]$, propagación hacia atrás):
+\begin{enumerate}
+    \item $(s=0, a=1 \to s'=1, r=-1)$: $\max_{a'} Q(1,a') = \max(0, -0{,}50, 0, 0) = 0$.
+    \[
+        Q(0,1) \leftarrow -0{,}50 + 0{,}5\bigl[-1 + 0 - (-0{,}50)\bigr] = -0{,}75.
+    \]
+    \item $(s=1, a=1 \to s'=2, r=-1)$: $\max_{a'} Q(2,a') = \max(0, 0, -0{,}50, 0) = 0$.
+    \[
+        Q(1,1) \leftarrow -0{,}50 + 0{,}5\bigl[-1 + 0 - (-0{,}50)\bigr] = -0{,}75.
+    \]
+    \item $(s=2, a=2 \to s'=5, r=-1)$: $\max_{a'} Q(5,a') = \max(0, 0, 5{,}00, 0) = 5{,}00$. Aquí el valor aprendido en $s=5$ se propaga hacia $s=2$:
+    \[
+        Q(2,2) \leftarrow -0{,}50 + 0{,}5\bigl[-1 + 0{,}9(5{,}00) - (-0{,}50)\bigr] = 1{,}50.
+    \]
+    \item $(s=5, a=2 \to s'=8\text{ [terminal]}, r=+10)$: $\max_{a'} Q(8,a') = 0$.
+    \[
+        Q(5,2) \leftarrow 5{,}00 + 0{,}5\bigl[10 + 0 - 5{,}00\bigr] = 7{,}50.
+    \]
+\end{enumerate}
+
+\textbf{Episodio 3} (secuencia $[1, 2]$, caída en la trampa):
+\begin{enumerate}
+    \item $(s=0, a=1 \to s'=1, r=-1)$: $\max_{a'} Q(1,a') = 0$.
+    \[
+        Q(0,1) \leftarrow -0{,}75 + 0{,}5\bigl[-1 + 0 - (-0{,}75)\bigr] = -0{,}875.
+    \]
+    \item $(s=1, a=2 \to s'=4\text{ [terminal]}, r=-10)$: $\max_{a'} Q(4,a') = 0$.
+    \[
+        Q(1,2) \leftarrow 0 + 0{,}5\bigl[-10 + 0 - 0\bigr] = -5{,}00.
+    \]
+\end{enumerate}
+
+La Tabla~\ref{tab:q_final_3x3} muestra las filas modificadas de la matriz $Q$ al concluir los tres episodios (los estados $3, 4, 6, 7$ y $8$ permanecen con todos sus valores iguales a $0{,}000$). Se observa con claridad cómo la recompensa positiva de la meta ya se propagó dos pasos hacia atrás ($Q(5,2) = 7{,}500$ y $Q(2,2) = 1{,}500$), mientras que la acción hacia la trampa quedó fuertemente penalizada ($Q(1,2) = -5{,}000$).
+
+\begin{table}[htbp]
+\centering
+\caption{Filas actualizadas de la tabla $Q$ en \texttt{Cuadricula3x3} tras los tres episodios ($\alpha=0{,}5$, $\gamma=0{,}9$).}
+\label{tab:q_final_3x3}
+\small
+\begin{tabularx}{\columnwidth}{@{} c *{4}{>{\raggedleft\arraybackslash}X} @{}}
+\toprule
+\textbf{Estado $s$} & \textbf{$a=0$ ($\uparrow$)} & \textbf{$a=1$ ($\rightarrow$)} & \textbf{$a=2$ ($\downarrow$)} & \textbf{$a=3$ ($\leftarrow$)} \\
+\midrule
+$0$ & $0{,}000$ & $-0{,}875$ & $0{,}000$ & $0{,}000$ \\
+$1$ & $0{,}000$ & $-0{,}750$ & $-5{,}000$ & $0{,}000$ \\
+$2$ & $0{,}000$ & $0{,}000$ & $1{,}500$ & $0{,}000$ \\
+$5$ & $0{,}000$ & $0{,}000$ & $7{,}500$ & $0{,}000$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,64 @@
+\section{Descripción y usos del modelo}
+\label{sec:descripcion_usos}
+
+\subsection{Explicación intuitiva del modelo}
+
+A diferencia de los enfoques tradicionales de aprendizaje automático que requieren un conjunto de datos histórico previamente etiquetado, \textit{Q-Learning} es un algoritmo en el que un agente aprende a tomar decisiones mediante la interacción directa con un entorno, guiándose únicamente por un sistema de prueba y error \cite{sutton2018reinforcement}. En cada paso, el agente observa la situación actual en la que se encuentra (estado), elige una acción posible, recibe una señal numérica que califica qué tan conveniente fue dicha decisión (recompensa) y pasa a una nueva situación. Con la experiencia acumulada tras múltiples intentos, el agente construye una tabla de referencia denominada tabla~$Q$, la cual estima la utilidad esperada a largo plazo de ejecutar cada acción en cada estado.
+
+Para ilustrar este comportamiento de forma cotidiana, considérese a un repartidor en motocicleta que debe trasladarse desde un punto inicial hasta un destino en una ciudad desconocida, sin contar con información previa sobre el tráfico ni con un mapa de tiempos de viaje. Cada intersección representa un estado y cada giro posible (norte, sur, este u oeste) constituye una acción. Si el repartidor elige una calle congestionada o ingresa en un tramo bloqueado, recibe una penalización negativa (pérdida de tiempo); si logra llegar al cliente, obtiene una recompensa positiva. Al inicio explora rutas al azar y comete errores, pero con el paso de los recorridos recuerda qué giros en cada esquina condujeron a menores demoras. Eventualmente, no solo memoriza la mejor acción inmediata, sino la secuencia completa de decisiones que maximiza el beneficio total del trayecto.
+
+\subsection{Clasificación del aprendizaje y tipo de problema}
+
+Dentro de la taxonomía del aprendizaje automático, \textit{Q-Learning} pertenece al paradigma de \textbf{aprendizaje por refuerzo} (\textit{Reinforcement Learning}, RL), orientado a resolver problemas de \textbf{toma de decisiones secuenciales bajo incertidumbre} \cite{sutton2018reinforcement}. En este tipo de problemas, formalizados habitualmente como Procesos de Decisión de Markov (MDP), las acciones tienen consecuencias diferidas: una decisión tomada en el instante actual modifica el estado futuro y condiciona las recompensas que podrán obtenerse más adelante.
+
+De manera específica, \textit{Q-Learning} se caracteriza por tres propiedades estructurales \cite{watkins1992qlearning, sutton2018reinforcement}:
+\begin{itemize}
+    \item \textbf{Libre de modelo (\textit{model-free}):} el agente no necesita conocer ni estimar explícitamente las probabilidades de transición ni la función de recompensa del entorno; aprende directamente a partir de las transiciones observadas.
+    \item \textbf{Basado en valor (\textit{value-based}):} en lugar de parametrizar la política de forma directa, estima la función de valor acción-estado $Q(s, a)$ y deriva la política seleccionando la acción de mayor valor estimado.
+    \item \textbf{Fuera de política (\textit{off-policy}):} separa la política que utiliza para interactuar y explorar el entorno (por ejemplo, $\varepsilon$-voraz) de la política objetivo que evalúa y optimiza en sus actualizaciones (política voraz pura).
+\end{itemize}
+
+\subsection{Entradas y salidas del modelo}
+
+Durante su ejecución, el algoritmo no recibe una matriz fija de características y etiquetas, sino que opera en un ciclo continuo de interacción agente-entorno controlado por hiperparámetros. La Tabla~\ref{tab:entradas_salidas_qlearning} resume las entradas requeridas y las salidas generadas por el modelo tabular.
+
+\begin{table}[htbp]
+\centering
+\caption{Entradas y salidas de \textit{Q-Learning} tabular.}
+\label{tab:entradas_salidas_qlearning}
+\small
+\begin{tabularx}{\columnwidth}{@{} l X @{}}
+\toprule
+\textbf{Categoría} & \textbf{Elementos principales} \\
+\midrule
+\textbf{Entradas de} & Espacio discreto de estados $\mathcal{S}$ y acciones $\mathcal{A}$; \\
+\textbf{interacción} & señal escalar de recompensa $r_{t+1}$ y transiciones observadas $(s_t, a_t, r_{t+1}, s_{t+1})$. \\
+\addlinespace[3pt]
+\textbf{Hiperparámetros} & Tasa de aprendizaje $\alpha \in (0, 1]$, factor de descuento $\gamma \in [0, 1)$, tasa de exploración $\varepsilon$ (y su esquema de decaimiento), número de episodios y semilla aleatoria (\texttt{random\_state}). \\
+\midrule
+\textbf{Salidas del} & Tabla aprendida de valores acción-estado $Q(s, a)$ de dimensión $|\mathcal{S}| \times |\mathcal{A}|$; \\
+\textbf{modelo} & política óptima aproximada $\pi^*(s) = \arg\max_{a} Q(s, a)$; \\
+ & historial de recompensas, longitudes y trayectorias por episodio. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Aplicaciones reales documentadas}
+
+La capacidad de \textit{Q-Learning} para optimizar secuencias de decisiones sin requerir un modelo analítico completo del sistema ha permitido su adopción en diversos dominios de la ingeniería:
+
+\begin{enumerate}
+    \item \textbf{Pruebas automatizadas de interfaces gráficas (Ingeniería de Software):} Mariani et al.~\cite{mariani2012autoblacktest} propusieron \textit{AutoBlackTest}, un marco de pruebas de caja negra para aplicaciones interactivas que modela la interfaz gráfica de usuario (GUI) mediante \textit{Q-Learning}. Cada estado representa una configuración observada de la ventana y cada acción corresponde a un evento de usuario (clics, ingreso de texto o navegación), permitiendo descubrir secuencias de interacción complejas que maximizan la cobertura de código y detectan fallos sin guiones manuales previos.
+    \item \textbf{Auto-escalado dinámico de recursos en la nube (Ingeniería de Software / Sistemas):} Dutreilh et al.~\cite{dutreilh2011autonomic} aplicaron \textit{Q-Learning} para la asignación autonómica de máquinas virtuales ante cargas de trabajo variables en centros de datos. El agente observa el nivel de utilización y las violaciones de acuerdos de nivel de servicio (SLA) para decidir cuándo aprovisionar o liberar instancias, logrando reducir costos operativos y mantener la calidad de servicio frente a enfoques basados en umbrales estáticos.
+    \item \textbf{Control adaptativo de semáforos urbanos (Infraestructura urbana):} Abdulhai et al.~\cite{abdulhai2003traffic} demostraron la eficacia de \textit{Q-Learning} para el control en tiempo real de intersecciones semaforizadas. Al ajustar dinámicamente la duración de las fases verde y roja según las colas de vehículos observadas en cada acceso, el agente logra disminuir los tiempos de espera promedio frente a planes de tiempo fijo, lo que resulta directamente transferible a la gestión de congestión en corredores viales de ciudades intermedias como las del contexto ecuatoriano.
+\end{enumerate}
+
+\subsection{Ventajas, limitaciones y supuestos}
+
+Evaluar la idoneidad de \textit{Q-Learning} tabular exige contrastar sus fortalezas con sus restricciones estructurales y las hipótesis que requiere el entorno:
+
+\begin{itemize}
+    \item \textbf{Ventajas:} No precisa conocer la dinámica interna de transición $P(s'|s,a)$ del entorno; posee garantías teóricas de convergencia hacia la política óptima bajo condiciones estándar \cite{watkins1992qlearning}; su implementación es ligera e interpretable, ya que la tabla $Q$ permite inspeccionar directamente qué acción prefiere el agente en cada estado.
+    \item \textbf{Limitaciones:} Su principal obstáculo es la \textit{maldición de la dimensionalidad}, dado que la tabla requiere almacenar exactamente $|\mathcal{S}| \times |\mathcal{A}|$ valores escalares. En problemas con espacios de estados muy grandes o variables continuas sin discretización adecuada, el consumo de memoria y el tiempo de exploración crecen de forma prohibitiva. Asimismo, su convergencia se vuelve lenta en entornos con recompensas muy dispersas (\textit{sparse rewards}) o alta estocasticidad.
+    \item \textbf{Supuestos:} El algoritmo asume que el problema satisface la \textbf{propiedad de Markov} (el estado actual $s_t$ contiene toda la información relevante de la historia previa para predecir el futuro), que el entorno es \textbf{estacionario} (las probabilidades de transición y recompensas no cambian con el tiempo), que los conjuntos $\mathcal{S}$ y $\mathcal{A}$ son discretos y finitos en su formulación tabular, y que durante el entrenamiento todos los pares $(s, a)$ se visitan con suficiente frecuencia \cite{watkins1992qlearning, sutton2018reinforcement}.
+\end{itemize}
