@@ -1,0 +1,152 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage[spanish, english, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{spanish}
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{hyperref}
+
+\begin{document}
+
+\section{Implementación desde Cero ($C_3$)}
+
+Se realizó el código en Python 3, el script principal es \texttt{src/modelo\_propio.py} donde se encuentra la lógica de Q-Learning y de la iteración de valores, se separó el script de \texttt{datos/entornos.py} para no mezclar la lógica, en este script se encuentran los mapas.
+
+\subsection{Organización del código y librerías usadas}
+
+No se utilizaron librerías externas de ML, solo se utilizó \texttt{numpy} junto con módulos nativos de Python (\texttt{\_\_future\_\_}, \texttt{math} y \texttt{typing}). Dentro de las funciones más relevantes está \texttt{AgenteQLearning.entrenar()} que usa \texttt{observation\_space.n}, \texttt{action\_space.n}, \texttt{reset()} y \texttt{step()}, \texttt{random\_state} se utilizó para repetir los resultados de manera local.
+
+\subsection{Clase \texttt{AgenteQLearning} y cómo se usa}
+
+Al crear una instancia de \texttt{AgenteQLearning} quien revisa los hiperparámetros es el constructor para asegurarse que los datos estén en el rango correcto y que no haya ningún dato de otro tipo como por ejemplo un booleano donde deben ir enteros (Cuadro~\ref{tab:hiperparametros}). La clase guarda todo lo que aprendió en atributos como se muestra en el Cuadro~\ref{tab:atributos} que también tiene los métodos que se usaron para obtener las políticas o evaluar cómo terminó el agente, esto se realiza a lo que termina la función \texttt{entrenar()}.
+
+La tabla Q tiene el total de parámetros igual a la multiplicación del número de estados por el número de acciones, ya que cada celda es la combinación entre un estado y una acción:
+\begin{equation}
+N_{\text{parametros}} = |S| \times |A|
+\end{equation}
+El valor generado queda guardado en \texttt{num\_parametros\_} y se puede pedir ese valor al llamar al método \texttt{contar\_parametros()} que devuelve el mismo entero y se usa para verificar cuántos parámetros tiene la tabla en cada mapa.
+
+\begin{table}[htbp]
+\centering
+\caption{Hiperparámetros del constructor de \texttt{AgenteQLearning}.}
+\label{tab:hiperparametros}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Por defecto} & \textbf{Para qué sirve} \\
+\midrule
+\texttt{alpha} & \texttt{0.1} & Tasa de aprendizaje $\alpha$ entre $(0, 1]$. \\
+\texttt{gamma} & \texttt{0.99} & Factor de descuento $\gamma$ en $[0, 1]$ para el valor futuro. \\
+\texttt{epsilon} & \texttt{0.1} & Probabilidad inicial $\epsilon_0$ en $[0, 1]$ de elegir una acción al azar. \\
+\texttt{epsilon\_min} & \texttt{0.01} & Valor mínimo al que puede bajar $\epsilon$ en $[0, 1]$. \\
+\texttt{epsilon\_decay} & \texttt{1.0} & Factor que reduce $\epsilon$ en cada episodio dentro de $(0, 1]$. \\
+\texttt{tipo\_decaimiento} & \texttt{"exponencial"} & Permite escoger entre \texttt{"exponencial"}, \texttt{"lineal"} o \texttt{"ninguno"}. \\
+\texttt{desempate} & \texttt{"primero"} & Define cómo desempatar cuando varias acciones tienen el mismo valor máximo (\texttt{"primero"} o \texttt{"aleatorio"}). \\
+\texttt{max\_pasos\_episodio} & \texttt{1000} & Cantidad máxima de pasos permitidos en un episodio ($\ge 1$). \\
+\texttt{guardar\_historial\_cada} & \texttt{1} & Cada cuántos episodios se guarda una copia en historial, o nada si se deja en \texttt{0} o \texttt{None}. \\
+\texttt{guardar\_trayectoria} & \texttt{True} & Decide si también se guarda la lista con todos los pasos del episodio. \\
+\texttt{random\_state} & \texttt{None} & Semilla numérica opcional para que los resultados sean reproducibles. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Atributos aprendidos y métodos principales de \texttt{AgenteQLearning}.}
+\label{tab:atributos}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Miembro} & \textbf{Tipo} & \textbf{Qué guarda o qué hace} \\
+\midrule
+\texttt{Q\_} & \texttt{np.ndarray} & La tabla con forma $(|S|, |A|)$ en formato \texttt{float64}. \\
+\texttt{n\_estados\_}, \texttt{n\_acciones\_} & \texttt{int} & La cantidad de estados y acciones del entorno usado. \\
+\texttt{num\_parametros\_} & \texttt{int} & El total de celdas de la tabla ($|S| \times |A|$). \\
+\texttt{recompensas\_por\_episodio\_} & \texttt{list[float]} & La suma de recompensas que consiguió el agente en cada episodio. \\
+\texttt{pasos\_por\_episodio\_} & \texttt{list[int]} & Cuántos pasos tomó cada episodio de entrenamiento. \\
+\texttt{epsilons\_por\_episodio\_} & \texttt{list[float]} & El valor de $\epsilon$ con el que arrancó cada episodio. \\
+\texttt{historial\_} & \texttt{list[dict]} & Copias guardadas durante el entrenamiento para analizarlas o animarlas después. \\
+\texttt{politica(desempate)} & Método & Saca la política $\pi(s) = \arg\max_a Q(s,a)$ como un vector entero de tamaño $|S|$. \\
+\texttt{valores\_estado()} & Método & Saca el valor $V(s) = \max_a Q(s,a)$ para cada estado en un arreglo de largo $|S|$. \\
+\texttt{evaluar(entorno, ...)} & Método & Corre varios episodios con $\epsilon = 0$ sin modificar \texttt{Q\_} para medir qué tan bien aprendió. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cómo elige acciones, actualiza la tabla y baja $\epsilon$}
+
+El algoritmo está dividido entre el método \texttt{seleccionar\_accion()} y el método \texttt{actualizar\_q()}, evidenciando que Q-Learning es un algoritmo \textit{off-policy} ya que la primera función mencionada elige movimientos que todavía ingresa acciones al azar con probabilidad $\epsilon$, y la otra función no toma en cuenta la acción aleatoria que sigue después, sino que actualiza apuntando hacia $\max_{a'}Q(s',a')$ y supone que el siguiente estado toma la mejor acción posible.
+
+Al programar \texttt{actualizar\_q()} se cuidó de no mezclar \texttt{terminated} con \texttt{truncated} las cuales son banderas que regresa Gymnasium ya que a lo que el entorno manda \texttt{True} en \texttt{terminated} significa que el agente cayó en un estado terminal del problema como la meta, o una trampa, y que no existe nada después lo cual significa que el objetivo TD queda igual a la recompensa y que no sumará ningún valor. Sin embargo, si devuelve \texttt{True} en \texttt{truncated} significa que solamente alcanzó el máximo de pasos permitidos y que el siguiente estado sí tiene un valor futuro y el término $\gamma \max_{a'} Q(s',a')$ en la actualización y el límite fue de utilidad en \texttt{CliffWalking-v0} porque en \texttt{gymnasium=1.0.0} ese mapa no tiene límite propio de pasos y al comienzo el agente se quedaba dando vueltas en bucles largos.
+
+A lo que termina cada episodio dentro de \texttt{entrenar()} se llama a \texttt{\_decaer\_epsilon()} que se usa para bajar el valor de $\epsilon$ de forma exponencial o lineal. Si se crea el agente con $\epsilon_0 = 0$ para que solo explote pero se deja $\epsilon_{\min} = 0.01$ por defecto, si se usara el máximo directo subiría a $0.01$ después del primer episodio, por eso se utilizó $\min(\epsilon_0, \epsilon_{\min})$ como piso para que nunca suba del valor inicial.
+
+\subsection{Registro del historial para el simulador}
+
+Para que el simulador ($C_6$) pueda dibujar cómo cambia la tabla Q, las flechas de la política y el recorrido del agente sin volver a programar Q-Learning allá, dentro de \texttt{entrenar()} se guarda en \texttt{self.historial\_} un diccionario por cada episodio con las claves del Cuadro~\ref{tab:historial}. Se utilizó \texttt{self.Q\_.copy()} para guardar una copia nueva de la matriz y evitar que todas las fotos del historial muestren la tabla final, y también se usó \texttt{\_es\_episodio\_exitoso()} para separar \texttt{terminado} de \texttt{exito} porque caer en un hoyo en \texttt{FrozenLake-v1} o en la trampa de \texttt{Cuadricula3x3} también devuelve \texttt{terminated=True}.
+
+\begin{table}[htbp]
+\centering
+\caption{Campos de cada registro almacenado en \texttt{AgenteQLearning.historial\_}.}
+\label{tab:historial}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Clave} & \textbf{Tipo} & \textbf{Qué contiene} \\
+\midrule
+\texttt{episodio} & \texttt{int} & Número de episodio al que pertenece la captura ($1 \dots \text{episodios}$). \\
+\texttt{Q} & \texttt{np.ndarray} & Copia separada de la tabla Q con forma $(|S|, |A|)$. \\
+\texttt{V} & \texttt{np.ndarray} & Valor máximo por estado $V(s) = \max_a Q(s, a)$. \\
+\texttt{politica} & \texttt{np.ndarray} & Mejor acción $\arg\max_a Q(s, a)$ en cada estado. \\
+\texttt{recompensa\_total} & \texttt{float} & Suma de todas las recompensas del episodio. \\
+\texttt{pasos} & \texttt{int} & Número de pasos ejecutados antes de cerrar el episodio. \\
+\texttt{epsilon} & \texttt{float} & Valor de $\epsilon$ usado en ese episodio. \\
+\texttt{terminado} & \texttt{bool} & Vale \texttt{True} si el episodio acabó en un estado terminal del entorno. \\
+\texttt{truncado} & \texttt{bool} & Vale \texttt{True} si se detuvo por llegar al límite de pasos. \\
+\texttt{exito} & \texttt{bool} & Vale \texttt{True} solo cuando el agente llegó a una meta y no a un hoyo o trampa. \\
+\texttt{trayectoria} & \texttt{list[dict]} & Lista paso a paso con \texttt{paso}, \texttt{estado}, \texttt{accion}, \texttt{recompensa}, \texttt{siguiente\_estado}, \texttt{terminado} y \texttt{truncado}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Iteración de Valores para comparar contra el óptimo}
+
+Para el reto adicional se realizó en \texttt{src/modelo\_propio.py} la función \texttt{iteracion\_de\_valores(entorno\_o\_modelo, gamma, theta, max\_iteraciones)}, la cual a diferencia de Q-Learning lee directamente el diccionario de probabilidades $P(s', r \mid s, a)$ de los entornos tabulares y aplica la ecuación de optimalidad de Bellman:
+\begin{equation}
+V_{k+1}(s) = \max_{a \in A} \sum_{(p, s', r, \text{term}) \in P(s, a)} p \left[ r + \gamma (1 - \mathbb{I}_{\text{term}}) V_k(s') \right]
+\end{equation}
+La iteración sobre todos los estados se repite hasta que la diferencia más grande entre una vuelta y la anterior ($\max_{s \in S} |V_{k+1}(s) - V_k(s)|$) quede menor que $\theta$, y con ese vector $V^*$ se saca la tabla óptima $Q^*(s, a)$ y la política óptima $\pi^*(s) = \arg\max_a Q^*(s, a)$ que luego se usan en $C_4$ y $C_5$ para comparar qué tan cerca llegó Q-Learning del óptimo teórico.
+
+\subsection{Entornos locales y de Gymnasium en \texttt{datos/entornos.py}}
+
+Los cuatro entornos se crean llamando a \texttt{crear\_entorno()} en \texttt{datos/entornos.py} (Cuadro~\ref{tab:entornos}) y todos tienen su diccionario \texttt{P} para usarlos con \texttt{AgenteQLearning} y con \texttt{iteracion\_de\_valores}. Al abrir los entornos de Gymnasium con \texttt{gym.make} se dejó \texttt{disable\_env\_checker=True} por defecto porque el chequeador automático demoraba cada \texttt{step()} cuando se entrenan miles de episodios en \texttt{FrozenLake-v1} o \texttt{Taxi-v3}, y al desactivarlo corre más rápido sin cambiar las transiciones ni las recompensas.
+
+\begin{table}[htbp]
+\centering
+\caption{Entornos offline verificados en \texttt{gymnasium=1.0.0} y tamaño de la tabla Q.}
+\label{tab:entornos}
+\small
+\begin{tabularx}{\textwidth}{@{}llcccX@{}}
+\toprule
+\textbf{Clave en fábrica} & \textbf{ID verificado} & $|S|$ & $|A|$ & $|S| \times |A|$ & \textbf{Notas del entorno} \\
+\midrule
+\texttt{cuadricula\_3x3} & \texttt{Cuadricula3x3-local} & 9 & 4 & 36 & Mapa propio sincronizado con $C_2$. \\
+\texttt{frozen\_lake\_*} & \texttt{FrozenLake-v1} & 16 & 4 & 64 & Se puede abrir con \texttt{is\_slippery=False} o \texttt{True}. \\
+\texttt{cliff\_walking} & \texttt{CliffWalking-v0} & 48 & 4 & 192 & Sin corte interno de pasos; el acantilado va de 37 a 46. \\
+\texttt{taxi} & \texttt{Taxi-v3} & 500 & 6 & 3000 & Cuatro paradas posibles y seis acciones discretas. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Como en algunas versiones de Gymnasium cambia el número final del nombre del entorno se utilizó \texttt{resolver\_id\_gymnasium()} para buscar en \texttt{gymnasium.envs.registry} los identificadores instalados que en \texttt{gymnasium=1.0.0} son \texttt{CliffWalking-v0}, \texttt{FrozenLake-v1} y \texttt{Taxi-v3}. También se agregó \texttt{obtener\_metadatos\_entorno()} para devolver los nombres y símbolos de cada acción porque no todos los mapas numeran igual, por ejemplo la acción \texttt{0} es Arriba en \texttt{CliffWalking-v0} y en \texttt{Cuadricula3x3} pero en \texttt{FrozenLake-v1} es Izquierda. Por último, la clase \texttt{Cuadricula3x3} carga la constante \texttt{CONFIG\_EJEMPLO\_3X3} sincronizada con el ejemplo resuelto a mano en $C_2$, con el tablero $3 \times 3$ que empieza en 0, la meta en 8 con $+10$, la trampa en 4 con $-10$ y cada paso normal en $-1$.
+
+\subsection{Cambios rápidos durante la defensa}
+
+Cada parte del algoritmo está en su propio método dentro de \texttt{AgenteQLearning}, así si en la defensa el docente pide hacer un cambio en vivo no hay que dañar lo demás. Si pide cambiar la regla de diferencia temporal solo se toca \texttt{actualizar\_q()}, si pide otro tipo de exploración o decaimiento se editan \texttt{seleccionar\_accion()} y \texttt{\_decaer\_epsilon()}, y para cambiar el desempate entre acciones máximas solo se cambia el parámetro \texttt{desempate} entre \texttt{"primero"} y \texttt{"aleatorio"} dentro de \texttt{\_accion\_voraz()}.
+
+\end{document}
