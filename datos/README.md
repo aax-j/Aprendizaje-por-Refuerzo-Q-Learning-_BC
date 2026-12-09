@@ -53,22 +53,22 @@ print("Política óptima (VI):", referencia["politica"])
 
 ---
 
-## 4. Sincronización pendiente con Persona 1 ($C_2$ — Ejemplo $3 \times 3$ a mano)
+## 4. Sincronización confirmada con Persona 1 ($C_2$ — Ejemplo $3 \times 3$ a mano)
 
-Mientras se recibe la especificación definitiva del ejemplo manual de **Persona 1**, `Cuadricula3x3` incorpora `CONFIG_EJEMPLO_3X3_PROVISIONAL` como configuración base totalmente parametrizable:
+La configuración `CONFIG_EJEMPLO_3X3` en `datos/entornos.py` quedó sincronizada exactamente con el ejemplo resuelto a mano en `informe/secciones/04_fundamento_teorico.tex` ($C_2$):
 
-| Parámetro en `Cuadricula3x3` | Valor provisional actual | Qué confirmar con Persona 1 ($C_2$) |
+| Parámetro en `Cuadricula3x3` | Valor oficial | Descripción |
 | :--- | :---: | :--- |
-| `filas`, `columnas` | `3`, `3` | Confirmar dimensiones ($|S|=9$, $|A|=4 \implies 36$ parámetros) |
-| `estado_inicial` | `0` (`(0,0)`) | Confirmar celda de inicio `S` |
-| `estados_meta` | `(8,)` (`(2,2)`) | Confirmar celda(s) objetivo `G` |
-| `estados_trampa` | `(4,)` (`(1,1)`) | Confirmar celda(s) trampa/penalización terminal o si es obstáculo |
-| `estados_obstaculo` | `()` | Indicar si existen muros internos bloqueados `#` |
-| `recompensa_paso` | `-1.0` | Confirmar recompensa por paso válido |
-| `recompensa_meta` | `+10.0` | Confirmar recompensa al entrar en `G` |
-| `recompensa_trampa` | `-10.0` | Confirmar recompensa al entrar en trampa |
-| `recompensa_muro` | `None` (usa `-1.0`) | Confirmar si chocar con borde/muro da `-1.0` u otra penalización |
-| `mapa_acciones` | `0:↑, 1:→, 2:↓, 3:←` | Confirmar orden numérico exacto de acciones `0..3` |
-| Hiperparámetros del ejemplo | $\alpha, \gamma, \epsilon$ y desempate | Confirmar valores exactos y desempate `argmax` (`"primero"`) para que `tests/test_ejemplo_a_mano.py` coincida al 100% |
+| `filas`, `columnas` | `3`, `3` | Cuadrícula $3 \times 3$ ($|S|=9$, $|A|=4 \implies 36$ parámetros) |
+| `estado_inicial` | `0` (`(0, 0)`) | Celda de inicio `S` |
+| `estados_meta` | `(8,)` (`(2, 2)`) | Celda objetivo terminal `G` |
+| `estados_trampa` | `(4,)` (`(1, 1)`) | Celda de penalización terminal `P` |
+| `estados_obstaculo` | `()` | Sin muros internos bloqueados `#` |
+| `recompensa_paso` | `-1.0` | Recompensa por transición a celda normal |
+| `recompensa_meta` | `+10.0` | Recompensa al alcanzar `G` (terminal) |
+| `recompensa_trampa` | `-10.0` | Recompensa al caer en `P` (terminal) |
+| `recompensa_muro` | `None` (usa `-1.0`) | Chocar con un borde mantiene el estado con recompensa `-1.0` |
+| `mapa_acciones` | `0:↑, 1:→, 2:↓, 3:←` | Orden numérico exacto de acciones `0..3` |
+| Traza controlada ($C_2$) | $\alpha=0.5$, $\gamma=0.9$, $Q_0=0$, `desempate="primero"` | Episodios `[1, 1, 2, 2]`, `[1, 1, 2, 2]` y `[1, 2]` verificados en `tests/test_ejemplo_a_mano.py` |
 
-Para actualizarlo cuando Persona 1 entregue $C_2$, basta con ajustar `CONFIG_EJEMPLO_3X3_PROVISIONAL` en `datos/entornos.py` (o instanciar `Cuadricula3x3(...)` con los valores acordados) sin tocar `src/modelo_propio.py`.
+La clase `Cuadricula3x3(...)` sigue aceptando todos sus parámetros por constructor en caso de requerir mapas personalizados en pruebas o experimentos adicionales.

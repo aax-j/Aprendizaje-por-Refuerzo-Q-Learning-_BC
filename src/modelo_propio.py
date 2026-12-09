@@ -245,11 +245,13 @@ class AgenteQLearning:
     def _decaer_epsilon(self, episodio_actual: int, total_episodios: int) -> None:
         # Actualiza ``epsilon_actual_`` tras completar un episodio.
         del episodio_actual  # Se usa paso incremental para soportar reiniciar=False.
-        if self.tipo_decaimiento == "ninguno" or self.epsilon_decay == 1.0:
+        if self.tipo_decaimiento == "ninguno":
             return
 
         piso = min(self.epsilon, self.epsilon_min)
         if self.tipo_decaimiento == "exponencial":
+            if self.epsilon_decay == 1.0:
+                return
             self.epsilon_actual_ = max(piso, self.epsilon_actual_ * self.epsilon_decay)
             return
 
@@ -361,6 +363,7 @@ class AgenteQLearning:
                 r = float(recompensa)
                 term = bool(terminado)
                 trunc = bool(truncado)
+                trunc_efectivo = trunc or (not term and paso == self.max_pasos_episodio)
 
                 self.actualizar_q(
                     estado=estado,
@@ -382,14 +385,14 @@ class AgenteQLearning:
                             "recompensa": r,
                             "siguiente_estado": s_sig,
                             "terminado": term,
-                            "truncado": trunc,
+                            "truncado": trunc_efectivo,
                         }
                     )
 
                 estado = s_sig
-                if term or trunc:
+                if term or trunc_efectivo:
                     episodio_terminado = term
-                    episodio_truncado = trunc
+                    episodio_truncado = trunc_efectivo
                     break
 
             self.episodios_entrenados_ = ep_global_siguiente
@@ -484,6 +487,7 @@ class AgenteQLearning:
                 r = float(recompensa)
                 term = bool(terminado)
                 trunc = bool(truncado)
+                trunc_efectivo = trunc or (not term and paso == limite_pasos)
 
                 recompensa_ep += r
                 ultima_recompensa = r
@@ -498,12 +502,12 @@ class AgenteQLearning:
                             "recompensa": r,
                             "siguiente_estado": s_sig,
                             "terminado": term,
-                            "truncado": trunc,
+                            "truncado": trunc_efectivo,
                         }
                     )
 
                 estado = s_sig
-                if term or trunc:
+                if term or trunc_efectivo:
                     terminado_ep = term
                     break
 
