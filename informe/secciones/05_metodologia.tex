@@ -1,0 +1,84 @@
+\section{Metodología}
+\label{sec:metodologia}
+
+\subsection{Adaptación del ciclo de vida CRISP-ML(Q)}
+
+El proyecto adopta el modelo de proceso \textbf{CRISP-ML(Q)} (\textit{Cross-Industry Standard Process for Machine Learning with Quality Assurance}) propuesto por Studer et al.~\cite{studer2021crispmlq}, el cual extiende los flujos clásicos de ciencia de datos incorporando mecanismos explícitos de aseguramiento de calidad (\textit{Q}) en cada fase para mitigar riesgos de no reproducibilidad, errores de implementación y conclusiones sesgadas. Dado que en aprendizaje por refuerzo no existe un conjunto estático de entrenamiento previo, las seis fases del ciclo se adaptaron a un estudio experimental controlado en torno a \textit{Q-Learning} tabular y su referencia teórica por iteración de valores.
+
+La Tabla~\ref{tab:crisp_mlq_fases} resume la correspondencia entre las fases de CRISP-ML(Q), los componentes obligatorios del proyecto ($\text{C1}$--$\text{C6}$), los artefactos producidos y las compuertas de calidad verificadas antes de liberar cada etapa al resto del equipo.
+
+\begin{table}[htbp]
+\centering
+\caption{Adaptación de las fases de CRISP-ML(Q)~\cite{studer2021crispmlq} al estudio experimental de \textit{Q-Learning}.}
+\label{tab:crisp_mlq_fases}
+\small
+\begin{tabularx}{\columnwidth}{@{} p{2.15cm} X @{}}
+\toprule
+\textbf{Fase CRISP-ML(Q)} & \textbf{Artefactos, alcance y compuerta de calidad} \\
+\midrule
+\textbf{1. Comprensión del negocio y datos} & Definición intuitiva, aplicaciones reales ($\text{C1}$), formalización MDP, Bellman, regla TD y ejemplo manual $3\times 3$ ($\text{C2}$). Compuerta: orden estricto $\text{C1}\rightarrow\text{C2}$ y especificación cerrada del tablero $3\times 3$. \\
+\addlinespace[3pt]
+\textbf{2. Ingeniería de entornos} & Implementación de \texttt{Cuadricula3x3} y fábrica \textit{offline} en \texttt{datos/entornos.py} para \texttt{Gymnasium}. Compuerta: verificación local de identificadores, espacios discretos y modelo $P(s',r\mid s,a)$. \\
+\addlinespace[3pt]
+\textbf{3. Ingeniería del modelo} & Programación desde cero ($\text{C3}$) de \texttt{AgenteQLearning} e \texttt{iteracion\_de\_valores} en \texttt{src/modelo\_propio.py}. Compuerta: uso exclusivo de Python estándar y NumPy~\cite{harris2020array}. \\
+\addlinespace[3pt]
+\textbf{4. Evaluación y verificación} & Verificación formal con \texttt{pytest} ($\text{C4}$) y diseño experimental controlado con $10$ semillas ($\text{C5}$). Compuerta: $100\,\%$ de pruebas aprobadas antes de generar figuras finales. \\
+\addlinespace[3pt]
+\textbf{5. Despliegue interactivo} & Simulador paso a paso en Streamlit ($\text{C6}$ / $\text{E4}$) alimentado por \texttt{historial\_} y cuaderno \texttt{demo.ipynb}. Compuerta: arranque con un comando y ejecución \textit{offline} en $< 2\,\text{min}$. \\
+\addlinespace[3pt]
+\textbf{6. Monitoreo y mantenimiento} & Auditoría del repositorio Git ($\text{E2}$), documentación en LaTeX IEEE ($\text{E1}$), guía de defensa y verificación de reproducibilidad entre equipos. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Entornos de evaluación \textit{offline} y reproducibilidad}
+
+A diferencia del aprendizaje supervisado o no supervisado, \textit{Q-Learning} no consume un archivo tabular fijo de pares entrada-etiqueta, sino que genera tuplas de experiencia $(s_t, a_t, r_{t+1}, s_{t+1})$ en memoria mediante interacción secuencial con un Proceso de Decisión de Markov~\cite{sutton2018reinforcement}. Para garantizar ejecución $100\,\%$ \textit{offline}, todos los escenarios se instancian localmente sin acceso a red mediante el módulo unificado \texttt{datos/entornos.py}:
+\begin{itemize}
+    \item \texttt{Cuadricula3x3} (\texttt{Cuadricula3x3-local}): entorno determinista propio ($3\times 3$, $|\mathcal{S}|=9$, $|\mathcal{A}|=4$), sincronizado exactamente con el ejemplo resuelto a mano de la Sección~\ref{subsec:ejemplo_a_mano}.
+    \item \texttt{CliffWalking-v0}~\cite{sutton2018reinforcement}: cuadrícula $4\times 12$ ($|\mathcal{S}|=48$, $|\mathcal{A}|=4$) con acantilado de penalización $-100$ que contrasta la ruta óptima arriesgada frente a rutas seguras durante la exploración.
+    \item \texttt{FrozenLake-v1}: cuadrícula $4\times 4$ ($|\mathcal{S}|=16$, $|\mathcal{A}|=4$) con recompensas dispersas ($+1$ únicamente en la meta) en dos regímenes: determinista (\texttt{is\_slippery=False}) y estocástico (\texttt{is\_slippery=True}).
+    \item \texttt{Taxi-v3}~\cite{dietterich2000hierarchical}: entorno discreto de mayor escala ($|\mathcal{S}|=500$, $|\mathcal{A}|=6$) para analizar el crecimiento de la tabla $Q$ hasta $3\,000$ parámetros entrenables.
+\end{itemize}
+
+Desde el punto de vista de ingeniería de software, el entorno de ejecución se estandarizó sobre Python~3.11 con dependencias fijadas en \texttt{requirements.txt}, destacando NumPy~2.4.0~\cite{harris2020array} como única dependencia externa autorizada dentro de \texttt{src/modelo\_propio.py} y Gymnasium~1.0.0 como proveedor exclusivo de los entornos externos.
+
+\subsection{Diseño de experimentos controlados y protocolo de semillas}
+
+Como advierten Henderson et al.~\cite{henderson2018matters}, la evaluación de algoritmos de aprendizaje por refuerzo con una única ejecución aleatoria puede inducir conclusiones erróneas debido a la varianza generada por la exploración estocástica y la dinámica del entorno. En consecuencia, la fase experimental ($\text{C5}$) adopta un diseño factorial controlado de \textit{una variable a la vez} regido por cuatro reglas: (1)~cada experimento parte de una pregunta de investigación explícita, (2)~modifica únicamente el factor bajo estudio manteniendo fijos los demás hiperparámetros, (3)~se replica de manera independiente sobre \textbf{$10$ semillas fijas} ($\{0, 1, 2, 3, 4, 5, 6, 7, 8, 9\}$) asignadas mediante \texttt{random\_state} y reinicio controlado del entorno, y (4)~reporta media y desviación estándar ($\mu \pm \sigma$) tanto en tablas como en curvas con banda de dispersión.
+
+La Tabla~\ref{tab:diseno_experimental} especifica los cinco experimentos mínimos planificados para caracterizar el comportamiento del algoritmo y validar la capacidad predictiva del grupo antes de ejecutar cambios en vivo.
+
+\begin{table}[htbp]
+\centering
+\caption{Diseño experimental controlado sobre $10$ semillas fijas ($\text{C5}$).}
+\label{tab:diseno_experimental}
+\small
+\begin{tabularx}{\columnwidth}{@{} p{1.05cm} p{2.2cm} X @{}}
+\toprule
+\textbf{Exp.} & \textbf{Entorno} & \textbf{Pregunta y factor manipulado (1 a la vez)} \\
+\midrule
+\textbf{Exp.~1} & \texttt{CliffWalking-v0} & ¿Converge la política $\pi$ de \textit{Q-Learning} hacia la ruta óptima bordeando el acantilado obtenida por iteración de valores? \\
+\addlinespace[3pt]
+\textbf{Exp.~2} & \texttt{CliffWalking-v0} / \texttt{FrozenLake-v1} & ¿Cómo afectan individualmente $\alpha$, $\gamma$ y $\varepsilon$ la velocidad de aprendizaje y la estabilidad del retorno? \\
+\addlinespace[3pt]
+\textbf{Exp.~3} & \texttt{CliffWalking-v0} & ¿Qué ganancia en recompensa de entrenamiento y evaluación produce el decaimiento de $\varepsilon$ frente a $\varepsilon$ fijo? \\
+\addlinespace[3pt]
+\textbf{Exp.~4} & \texttt{Taxi-v3} / \texttt{FrozenLake-v1} & ¿Cuál es la varianza de la recompensa media por episodio entre las $10$ semillas ($\mu \pm \sigma$)? \\
+\addlinespace[3pt]
+\textbf{Exp.~5} & \texttt{FrozenLake-v1} & ¿Cómo degrada la estocasticidad (\texttt{is\_slippery=True} vs.\ \texttt{False}) la tasa de éxito y la estrategia de ruta? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Como control metodológico adicional en entornos de recompensas dispersas (\texttt{FrozenLake-v1}), dado que todos los valores iniciales cumplen $Q_0(s, a) = 0$ y la acción de índice $0$ desplaza hacia el borde izquierdo, la fase experimental utiliza desempate aleatorio en acciones empatadas para evitar estancamientos artificiales en la etapa inicial de exploración.
+
+\subsection{Métricas de evaluación y criterio de referencia}
+
+La calidad de las políticas aprendidas se cuantifica separando el entrenamiento de la evaluación mediante el método \texttt{evaluar()}, que fija $\varepsilon = 0$ y congela la tabla $Q$ sin realizar actualizaciones TD. Sobre las $10$ semillas se registran cuatro métricas complementarias:
+\begin{enumerate}
+    \item \textbf{Recompensa acumulada media ($\mu \pm \sigma$):} suma de recompensas por episodio durante el entrenamiento y en evaluación voraz.
+    \item \textbf{Tasa de éxito:} fracción de episodios que finalizan alcanzando un estado meta, diferenciada explícitamente de terminaciones por caída en trampas/hoyos o truncamientos por límite de pasos.
+    \item \textbf{Longitud media de episodio:} número promedio de pasos necesarios para concluir el episodio.
+    \item \textbf{Brecha frente al óptimo teórico:} distancia entre la función de valor estimada $\max_a Q(s, a)$ y el valor óptimo exacto $V^*(s)$ calculado mediante iteración de valores~\cite{bellman1957dynamic, sutton2018reinforcement} a partir del modelo de transición $P$.
+\end{enumerate}

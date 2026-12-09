@@ -1,0 +1,90 @@
+\section{Verificación de la implementación}
+\label{sec:verificacion}
+
+\subsection{Reproducción exacta del ejemplo resuelto a mano}
+
+Para certificar que la implementación propia traduce sin desviaciones la Ecuación~\eqref{eq:qlearning_update}, el módulo de pruebas \texttt{tests/test\_ejemplo\_a\_mano.py} instancia \texttt{Cuadricula3x3} y \texttt{AgenteQLearning} con la configuración cerrada de la Sección~\ref{subsec:ejemplo_a_mano} ($\alpha = 0{,}5$, $\gamma = 0{,}9$, $Q_0 = 0$ y desempate por menor índice) y ejecuta exactamente la secuencia controlada de tres episodios ($[1, 1, 2, 2]$, $[1, 1, 2, 2]$ y $[1, 2]$). En cada transición se contrastan el estado siguiente, la recompensa, la bandera terminal, el error TD y la celda actualizada en \texttt{Q\_} con una tolerancia absoluta de $10^{-12}$.
+
+La Tabla~\ref{tab:verificacion_c2} compara los valores finales calculados manualmente en la Tabla~\ref{tab:q_final_3x3} frente a los valores arrojados por \texttt{AgenteQLearning.Q\_}, confirmando una discrepancia nula ($0{,}000$) en las $36$ entradas de la matriz, incluidas las $31$ celdas no actualizadas en los estados $3$, $4$, $6$, $7$ y $8$.
+
+\begin{table}[htbp]
+\centering
+\caption{Contraste exacto entre el cálculo manual ($\text{C2}$) y \texttt{AgenteQLearning.Q\_} en \texttt{Cuadricula3x3}.}
+\label{tab:verificacion_c2}
+\small
+\begin{tabularx}{\columnwidth}{@{} X r r r @{}}
+\toprule
+\textbf{Entrada $Q(s, a)$} & \textbf{Manual ($\text{C2}$)} & \textbf{Código ($\text{C3}$)} & \textbf{Error abs.} \\
+\midrule
+$Q(0, 1)$ ($\rightarrow$) & $-0{,}875$ & $-0{,}875$ & $0{,}000$ \\
+$Q(1, 1)$ ($\rightarrow$) & $-0{,}750$ & $-0{,}750$ & $0{,}000$ \\
+$Q(1, 2)$ ($\downarrow$, trampa) & $-5{,}000$ & $-5{,}000$ & $0{,}000$ \\
+$Q(2, 2)$ ($\downarrow$) & $1{,}500$ & $1{,}500$ & $0{,}000$ \\
+$Q(5, 2)$ ($\downarrow$, meta) & $7{,}500$ & $7{,}500$ & $0{,}000$ \\
+Restantes $31$ entradas & $0{,}000$ & $0{,}000$ & $0{,}000$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Pruebas unitarias, invariantes y auditoría de código}
+
+Además de reproducir el cálculo manual, se implementó una batería automatizada en \texttt{tests/test\_modelo\_propio.py} ejecutada con \texttt{pytest==9.0.2} en modo $100\,\%$ \textit{offline}. Las \textbf{$42$ pruebas} de la suite completaron su ejecución en \textbf{$3{,}40\,\text{s}$} con \textbf{$100\,\%$ de aprobación} ($0$ fallos y $0$ advertencias). La Tabla~\ref{tab:suite_pruebas} detalla los grupos de verificación cubiertos.
+
+\begin{table}[htbp]
+\centering
+\caption{Resumen de la suite de verificación automatizada (\texttt{pytest}, $42$ pruebas en $3{,}40\,\text{s}$).}
+\label{tab:suite_pruebas}
+\small
+\begin{tabularx}{\columnwidth}{@{} X r c @{}}
+\toprule
+\textbf{Grupo de verificación} & \textbf{Pruebas} & \textbf{Estado} \\
+\midrule
+Reproducción manual y convergencia en \texttt{Cuadricula3x3} & $3$ & Aprobado \\
+Auditoría estática AST de importaciones (\texttt{src/modelo\_propio.py}) & $1$ & Aprobado \\
+Validación de hiperparámetros, excepciones e interfaz \texttt{\_} & $22$ & Aprobado \\
+Regla TD terminal/truncada, $\varepsilon=0$, desempate y decaimiento & $4$ & Aprobado \\
+Reproducibilidad (\texttt{random\_state}) y contrato de \texttt{historial\_} & $2$ & Aprobado \\
+Entornos \textit{offline} y conteo exacto $|\mathcal{S}| \times |\mathcal{A}|$ & $1$ & Aprobado \\
+Iteración de valores ($5$ entornos) y convergencia en Gymnasium & $9$ & Aprobado \\
+\midrule
+\textbf{Total de la suite de verificación ($\text{C4}$)} & \textbf{$42$} & \textbf{$100\,\%$} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En particular, la auditoría estática mediante análisis de árbol sintáctico (\texttt{ast}) demostró que \texttt{src/modelo\_propio.py} importa exclusivamente módulos de la biblioteca estándar (\texttt{\_\_future\_\_}, \texttt{math}, \texttt{typing}) y \texttt{numpy}~\cite{harris2020array}, descartando cualquier delegación hacia implementaciones externas prohibidas. Asimismo, la ejecución de la compuerta de calidad permitió detectar y corregir dos defectos tempranos antes de habilitar la experimentación: (1)~en \texttt{\_decaer\_epsilon()}, la condición \texttt{epsilon\_decay == 1.0} bloqueaba erróneamente el decaimiento lineal por defecto, y (2)~en \texttt{entrenar()} y \texttt{evaluar()}, los episodios detenidos por \texttt{max\_pasos\_episodio} en entornos sin límite propio (\texttt{CliffWalking-v0}) no registraban \texttt{truncado=True} en \texttt{historial\_} ni en el último paso de \texttt{trayectoria}. Ambos casos quedaron cubiertos mediante pruebas de regresión específicas que preservan el \textit{bootstrapping} TD ante truncamientos.
+
+\subsection{Verificación del conteo de parámetros aprendibles}
+
+En concordancia con la Tabla~\ref{tab:parametros_entornos}, \textit{Q-Learning} tabular mantiene una matriz densa de dimensión $|\mathcal{S}| \times |\mathcal{A}|$, de modo que la cantidad exacta de parámetros aprendidos por el modelo se calcula como:
+\begin{equation}
+    N_{\text{parámetros}} = |\mathcal{S}| \times |\mathcal{A}|.
+    \label{eq:conteo_parametros_c4}
+\end{equation}
+Las pruebas automatizadas verificaron en ejecución que el método \texttt{contar\_parametros()}, el atributo \texttt{num\_parametros\_} y \texttt{Q\_.size} coinciden exactamente con los valores teóricos en todos los entornos: \textbf{$36$} parámetros en \texttt{Cuadricula3x3} ($9\times 4$), \textbf{$64$} en \texttt{FrozenLake-v1} ($16\times 4$), \textbf{$192$} en \texttt{CliffWalking-v0} ($48\times 4$) y \textbf{$3\,000$} en \texttt{Taxi-v3} ($500\times 6$). Este crecimiento lineal con $|\mathcal{S}|$ y $|\mathcal{A}|$ explica de manera directa tanto la ligereza del algoritmo en tableros discretos pequeños como la limitación de escalabilidad tabular en espacios de alta dimensionalidad.
+
+\subsection{Contraste con Iteración de Valores y convergencia verificada}
+
+Para validar el reto adicional y comprobar que el agente aprende políticas consistentes con la teoría de programación dinámica~\cite{bellman1957dynamic, watkins1992qlearning}, se verificó que \texttt{iteracion\_de\_valores()} converge en los cinco escenarios con un residuo de Bellman $\max_{s} |V(s) - (\mathcal{T}V)(s)| < 10^{-7}$ (con $\gamma = 0{,}99$, $\theta = 10^{-9}$) y que \texttt{AgenteQLearning} alcanza políticas exitosas en todos los entornos tras entrenamiento reproducible con \texttt{random\_state=42}. La Tabla~\ref{tab:validacion_vi} recoge las métricas verificadas en la suite de integración.
+
+\begin{table}[htbp]
+\centering
+\caption{Referencia de Iteración de Valores ($\gamma = 0{,}99$) y convergencia verificada de \texttt{AgenteQLearning} (\texttt{random\_state=42}).}
+\label{tab:validacion_vi}
+\small
+\begin{tabularx}{\columnwidth}{@{} p{2.0cm} c X @{}}
+\toprule
+\textbf{Entorno} & \textbf{It. VI} & \textbf{Resultado verificado en \texttt{pytest}} \\
+\midrule
+\texttt{Cuadricula3x3} & $5$ & Residuo VI $= 0{,}00$; Q-Learning ($300$ ep., $\gamma=0{,}9$) logra retorno $+7{,}00$, $4$ pasos y $100\,\%$ de éxito ($V(0)\approx 4{,}58$). \\
+\addlinespace[2pt]
+\texttt{CliffWalking-v0} & $15$ & Residuo VI $= 0{,}00$; Q-Learning ($500$ ep.) alcanza la ruta óptima de $-13{,}00$ en $13$ pasos ($100\,\%$ éxito). \\
+\addlinespace[2pt]
+\texttt{FrozenLake-v1} (det.) & $7$ & Residuo VI $= 0{,}00$; Q-Learning ($500$ ep., desempate aleatorio) alcanza $+1{,}00$ en $6$ pasos ($100\,\%$ éxito). \\
+\addlinespace[2pt]
+\texttt{FrozenLake-v1} (est.) & $504$ & Residuo VI $= 9{,}61\times 10^{-10}$; Q-Learning ($3\,000$ ep.) logra $69\,\%$ de éxito en $100$ episodios de evaluación. \\
+\addlinespace[2pt]
+\texttt{Taxi-v3} & $19$ & Residuo VI $= 0{,}00$; Q-Learning ($1\,500$ ep.) obtiene retorno $+8{,}10 \pm 2{,}95$ y $100\,\%$ de éxito en $20$ episodios. \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -260,9 +260,56 @@ proyecto_fin_ciclo/
 
 ---
 
-## 5. Instalación y ejecución (por completar tras la implementación)
+## 5. Instalación y ejecución
 
-- **Instalación del entorno:** *pendiente de documentar comandos finales del entorno virtual con `requirements.txt`.*
-- **Pruebas unitarias (C4):** *pendiente de documentar ejecución de `pytest`.*
-- **Comando único del simulador (E4):** *pendiente de documentar el comando único de arranque de `simulador/app.py` una vez implementado.*
-- **Generación del informe (E1):** *pendiente de documentar compilación desde `informe/main.tex` usando la plantilla del aula virtual en `informe/plantilla/`.*
+> **Requisitos previos:** **Python 3.11 o superior** (`numpy==2.4.0` requiere Python $\ge 3.11$). Una vez instaladas las dependencias, toda la ejecución del proyecto funciona **100 % *offline***.
+
+### 5.1 Instalación del entorno virtual (`.venv`)
+
+En **Windows (PowerShell)**:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+```
+
+En **Linux / macOS**:
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip check
+```
+
+### 5.2 Pruebas unitarias y verificación (`C4`)
+
+```powershell
+# Ejecutar toda la suite de verificación (42 pruebas, incluye reproducción del ejemplo 3x3)
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Verificar instanciación offline de los 5 entornos configurados y conteo de parámetros
+.\.venv\Scripts\python.exe -c "from datos.entornos import verificar_entornos_offline; import pprint; pprint.pprint(verificar_entornos_offline())"
+```
+
+### 5.3 Cuadernos de experimentos y demostración (`C5` y Demo)
+
+```powershell
+.\.venv\Scripts\python.exe -m jupyter notebook notebooks/
+```
+
+*(Cuadernos `notebooks/experimentos.ipynb` y `notebooks/demo.ipynb` en cierre por Persona 4 y Persona 6.)*
+
+### 5.4 Comando único del simulador interactivo (`C6` / `E4`)
+
+```powershell
+.\.venv\Scripts\streamlit.exe run simulador/app.py
+```
+
+*(Implementación final de `simulador/app.py` y confirmación del comando único pendientes de cierre por Persona 5.)*
+
+### 5.5 Generación del informe en LaTeX (`E1`)
+
+*Pendiente de documentar el comando de compilación final desde `informe/main.tex` una vez cargada la plantilla oficial del aula virtual en `informe/plantilla/` por Persona 6.*
