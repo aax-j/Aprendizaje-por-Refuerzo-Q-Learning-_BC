@@ -5,7 +5,14 @@
 
 El proyecto adopta el modelo de proceso \textbf{CRISP-ML(Q)} (\textit{Cross-Industry Standard Process for Machine Learning with Quality Assurance}) propuesto por Studer et al.~\cite{studer2021crispmlq}, el cual extiende los flujos clásicos de ciencia de datos incorporando mecanismos explícitos de aseguramiento de calidad (\textit{Q}) en cada fase para mitigar riesgos de no reproducibilidad, errores de implementación y conclusiones sesgadas. Dado que en aprendizaje por refuerzo no existe un conjunto estático de entrenamiento previo, las seis fases del ciclo se adaptaron a un estudio experimental controlado en torno a \textit{Q-Learning} tabular y su referencia teórica por iteración de valores.
 
-La Tabla~\ref{tab:crisp_mlq_fases} resume la correspondencia entre las fases de CRISP-ML(Q), los componentes obligatorios del proyecto ($\text{C1}$--$\text{C6}$), los artefactos producidos y las compuertas de calidad verificadas antes de liberar cada etapa al resto del equipo.
+La Figura~\ref{fig:crisp_mlq_ciclo} ilustra el flujo completo de seis fases y sus compuertas de control, mientras que la Tabla~\ref{tab:crisp_mlq_fases} resume la correspondencia entre las fases de CRISP-ML(Q), los componentes obligatorios del proyecto ($\text{C1}$--$\text{C6}$), los artefactos producidos y los criterios verificados antes de liberar cada etapa al resto del equipo.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_crisp_mlq_ciclo.png}
+\caption{Ciclo de vida CRISP-ML(Q) adaptado al estudio experimental de \textit{Q-Learning} y sus compuertas de aseguramiento de calidad.}
+\label{fig:crisp_mlq_ciclo}
+\end{figure}
 
 \begin{table}[htbp]
 \centering

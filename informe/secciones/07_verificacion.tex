@@ -5,7 +5,14 @@
 
 Para certificar que la implementación propia traduce sin desviaciones la Ecuación~\eqref{eq:qlearning_update}, el módulo de pruebas \texttt{tests/test\_ejemplo\_a\_mano.py} instancia \texttt{Cuadricula3x3} y \texttt{AgenteQLearning} con la configuración cerrada de la Sección~\ref{subsec:ejemplo_a_mano} ($\alpha = 0{,}5$, $\gamma = 0{,}9$, $Q_0 = 0$ y desempate por menor índice) y ejecuta exactamente la secuencia controlada de tres episodios ($[1, 1, 2, 2]$, $[1, 1, 2, 2]$ y $[1, 2]$). En cada transición se contrastan el estado siguiente, la recompensa, la bandera terminal, el error TD y la celda actualizada en \texttt{Q\_} con una tolerancia absoluta de $10^{-12}$.
 
-La Tabla~\ref{tab:verificacion_c2} compara los valores finales calculados manualmente en la Tabla~\ref{tab:q_final_3x3} frente a los valores arrojados por \texttt{AgenteQLearning.Q\_}, confirmando una discrepancia nula ($0{,}000$) en las $36$ entradas de la matriz, incluidas las $31$ celdas no actualizadas en los estados $3$, $4$, $6$, $7$ y $8$.
+La Tabla~\ref{tab:verificacion_c2} compara los valores finales calculados manualmente en la Tabla~\ref{tab:q_final_3x3} frente a los valores arrojados por \texttt{AgenteQLearning.Q\_}, confirmando una discrepancia nula ($0{,}000$) en las $36$ entradas de la matriz, incluidas las $31$ celdas no actualizadas en los estados $3$, $4$, $6$, $7$ y $8$. Asimismo, la Figura~\ref{fig:verificacion_3x3} contrasta visualmente la traza controlada de los tres episodios manuales con la función de valor y la política aprendidas tras $300$ episodios de entrenamiento.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_verificacion_3x3.png}
+\caption{Verificación visual en \texttt{Cuadricula3x3}: (a)~valores $Q$ tras los tres episodios controlados de $\text{C2}$ y (b)~mapa de calor de $V(s)$ con la política aprendida tras $300$ episodios.}
+\label{fig:verificacion_3x3}
+\end{figure}
 
 \begin{table}[htbp]
 \centering
@@ -61,7 +68,14 @@ En concordancia con la Tabla~\ref{tab:parametros_entornos}, \textit{Q-Learning} 
     N_{\text{parámetros}} = |\mathcal{S}| \times |\mathcal{A}|.
     \label{eq:conteo_parametros_c4}
 \end{equation}
-Las pruebas automatizadas verificaron en ejecución que el método \texttt{contar\_parametros()}, el atributo \texttt{num\_parametros\_} y \texttt{Q\_.size} coinciden exactamente con los valores teóricos en todos los entornos: \textbf{$36$} parámetros en \texttt{Cuadricula3x3} ($9\times 4$), \textbf{$64$} en \texttt{FrozenLake-v1} ($16\times 4$), \textbf{$192$} en \texttt{CliffWalking-v0} ($48\times 4$) y \textbf{$3\,000$} en \texttt{Taxi-v3} ($500\times 6$). Este crecimiento lineal con $|\mathcal{S}|$ y $|\mathcal{A}|$ explica de manera directa tanto la ligereza del algoritmo en tableros discretos pequeños como la limitación de escalabilidad tabular en espacios de alta dimensionalidad.
+Las pruebas automatizadas verificaron en ejecución que el método \texttt{contar\_parametros()}, el atributo \texttt{num\_parametros\_} y \texttt{Q\_.size} coinciden exactamente con los valores teóricos en todos los entornos: \textbf{$36$} parámetros en \texttt{Cuadricula3x3} ($9\times 4$), \textbf{$64$} en \texttt{FrozenLake-v1} ($16\times 4$), \textbf{$192$} en \texttt{CliffWalking-v0} ($48\times 4$) y \textbf{$3\,000$} en \texttt{Taxi-v3} ($500\times 6$), tal como se ilustra en la Figura~\ref{fig:parametros_entornos}. Este crecimiento lineal con $|\mathcal{S}|$ y $|\mathcal{A}|$ explica de manera directa tanto la ligereza del algoritmo en tableros discretos pequeños como la limitación de escalabilidad tabular en espacios de alta dimensionalidad.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_parametros_entornos.png}
+\caption{Conteo exacto de parámetros aprendibles $|\mathcal{S}| \times |\mathcal{A}|$ verificado por código en los cuatro entornos del estudio.}
+\label{fig:parametros_entornos}
+\end{figure}
 
 \subsection{Contraste con Iteración de Valores y convergencia verificada}
 
