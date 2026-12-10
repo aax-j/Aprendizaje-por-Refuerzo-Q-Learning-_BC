@@ -1,0 +1,134 @@
+\section{Experimentos y resultados}
+\label{sec:experimentos}
+
+Esta sección presenta los cinco experimentos controlados ($\text{C5}$) planificados en la Tabla~\ref{tab:diseno_experimental}. Todos se ejecutaron en \texttt{notebooks/experimentos.ipynb} con el modelo propio \texttt{AgenteQLearning} verificado en la Sección~\ref{sec:verificacion}, sin modificaciones. Cada configuración se repitió con las $10$ semillas fijas $\{0, \dots, 9\}$, se cambió un único factor por experimento y se reportan la media y la desviación estándar ($\mu \pm \sigma$)~\cite{henderson2018matters}. El desempeño final se midió con \texttt{evaluar()} ($\varepsilon = 0$, sin actualizar $Q$). Las métricas por semilla se encuentran en \texttt{datos/resultados/} y el cuaderno completo se ejecuta \textit{offline} en aproximadamente $85\,\text{s}$.
+
+\subsection{Configuración de línea base}
+
+Cada experimento parte de una de las siguientes configuraciones y modifica solo el factor estudiado:
+\begin{itemize}
+    \item \textbf{\texttt{CliffWalking-v0}:} $\alpha = 0{,}5$, $\gamma = 0{,}99$, $\varepsilon = 0{,}1$ fijo, $500$ episodios y límite de $200$ pasos por episodio.
+    \item \textbf{\texttt{FrozenLake-v1}:} $\alpha = 0{,}1$, $\gamma = 0{,}99$, $\varepsilon$ con decaimiento exponencial de $1{,}0$ a $0{,}01$ (factor $0{,}999$), $3\,000$ episodios y desempate aleatorio, según el control metodológico de la Sección~\ref{sec:metodologia}.
+    \item \textbf{\texttt{Taxi-v3}:} $\alpha = 0{,}5$, $\gamma = 0{,}99$, $\varepsilon = 0{,}1$ fijo y $2\,000$ episodios.
+\end{itemize}
+
+\subsection{Experimento 1: ruta aprendida frente a la ruta óptima}
+
+\textbf{Pregunta:} ¿coincide la política voraz aprendida en \texttt{CliffWalking-v0} con la ruta óptima obtenida por iteración de valores? \textbf{Predicción:} el agente aprenderá la ruta de $13$ pasos pegada al acantilado (retorno $-13$), aunque su recompensa de entrenamiento será menor por las caídas que produce la exploración.
+
+La Tabla~\ref{tab:exp1} confirma la predicción: las $10$ semillas reproducen exactamente la ruta de iteración de valores, con retorno de evaluación $-13$ y brecha nula entre $\max_a Q(s_0, a)$ y $V^*(s_0)$. En cambio, la recompensa de entrenamiento de los últimos $100$ episodios es $-46{,}47 \pm 9{,}38$ (Figura~\ref{fig:exp1}c). Esta diferencia se explica porque \textit{Q-Learning} es \textit{off-policy}: actúa con la política $\varepsilon$-voraz, que ocasionalmente cae al acantilado ($-100$), pero actualiza hacia $\max_{a'} Q(s', a')$, es decir, hacia el valor de la política voraz, que sigue el borde~\cite{sutton2018reinforcement}.
+
+\begin{table}[htbp]
+\centering
+\caption{Experimento 1: Q-Learning frente a iteración de valores en \texttt{CliffWalking-v0}.}
+\label{tab:exp1}
+\small
+\resizebox{\columnwidth}{!}{\input{tablas/tab_exp1_cliff.tex}}
+\end{table}
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_exp1_cliff_ruta.png}
+\caption{Experimento 1 en \texttt{CliffWalking-v0}: (a)~ruta óptima por iteración de valores, (b)~ruta voraz aprendida (semilla $0$) y (c)~recompensa de entrenamiento con banda $\mu \pm \sigma$ sobre $10$ semillas.}
+\label{fig:exp1}
+\end{figure*}
+
+\subsection{Experimento 2: efecto de $\alpha$, $\gamma$ y $\varepsilon$}
+
+\textbf{Pregunta:} ¿cómo afecta cada hiperparámetro, por separado, a la velocidad de aprendizaje y a la estabilidad? Se ejecutaron cuatro barridos de un solo factor (Tabla~\ref{tab:exp2} y Figura~\ref{fig:exp2}).
+
+\textbf{Tasa de aprendizaje $\alpha$ en un entorno determinista.} Con solo $200$ episodios en \texttt{CliffWalking-v0}, $\alpha = 0{,}01$ no alcanza la meta en ninguna semilla (evaluación truncada en $-200$) y $\alpha = 0{,}1$ la alcanza solo en $2$ de $10$ semillas ($-162{,}6 \pm 74{,}8$). En cambio, $\alpha \geq 0{,}5$ aprende la ruta óptima en todas. Como las transiciones son deterministas, cada experiencia refleja el retorno real y un paso grande acelera la propagación del valor desde la meta, como se predijo.
+
+\textbf{Tasa de aprendizaje $\alpha$ en un entorno estocástico.} En \texttt{FrozenLake-v1} con deslizamiento, el mejor valor es $\alpha = 0{,}1$ ($71{,}6 \pm 5{,}6\,\%$ de éxito). Con $\alpha = 0{,}9$ el éxito cae a $19{,}1 \pm 16{,}7\,\%$ y la desviación entre semillas se triplica: cada resbalón reemplaza casi por completo el valor acumulado, de modo que $Q$ oscila en lugar de promediar las transiciones aleatorias, lo cual es coherente con las condiciones de Robbins-Monro~\cite{robbins1951stochastic, watkins1992qlearning}. En el extremo opuesto, $\alpha = 0{,}01$ es demasiado lento ($8{,}4\,\%$).
+
+\textbf{Factor de descuento $\gamma$.} En \texttt{FrozenLake-v1} la única recompensa ($+1$) aparece al final de una ruta larga. Con $\gamma = 0{,}1$ o $0{,}5$ esa recompensa se atenúa como $\gamma^k$ y casi no llega al estado inicial: el agente se vuelve miope y su éxito no supera el $10\,\%$. Al subir a $\gamma = 0{,}9$ y $0{,}99$ el éxito aumenta a $46{,}9\,\%$ y $71{,}6\,\%$, respectivamente.
+
+\textbf{Exploración $\varepsilon$ fija.} En \texttt{CliffWalking-v0}, la recompensa de entrenamiento empeora de $-15{,}35$ con $\varepsilon = 0{,}01$ a $-150{,}04$ con $\varepsilon = 0{,}3$ por las caídas al acantilado, pero las tres configuraciones obtienen el retorno óptimo $-13$ en evaluación. Esto evidencia de nuevo la separación entre la política de comportamiento y la política objetivo, propia de un método \textit{off-policy}.
+
+\begin{table}[htbp]
+\centering
+\caption{Experimento 2: barridos de un solo factor ($10$ semillas). En \texttt{CliffWalking-v0} se reporta recompensa (óptimo $-13$); en \texttt{FrozenLake-v1} estocástico, tasa de éxito.}
+\label{tab:exp2}
+\small
+\resizebox{\columnwidth}{!}{\input{tablas/tab_exp2_hiperparametros.tex}}
+\end{table}
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figuras/fig_exp2_hiperparametros.png}
+\caption{Experimento 2: curvas de entrenamiento ($\mu \pm \sigma$, $10$ semillas) al variar (a)~$\alpha$ en \texttt{CliffWalking-v0}, (b)~$\alpha$ en \texttt{FrozenLake-v1} estocástico, (c)~$\gamma$ en \texttt{FrozenLake-v1} estocástico y (d)~$\varepsilon$ fijo en \texttt{CliffWalking-v0}.}
+\label{fig:exp2}
+\end{figure*}
+
+\subsection{Experimento 3: $\varepsilon$ fijo frente a $\varepsilon$ con decaimiento}
+
+\textbf{Pregunta:} ¿qué se gana al reducir la exploración durante el entrenamiento? Las tres variantes parten de $\varepsilon = 0{,}3$ con piso $0{,}01$ en \texttt{CliffWalking-v0}; solo cambia el esquema de decaimiento. \textbf{Predicción:} con decaimiento, la recompensa de entrenamiento se acercará a $-13$, y el decaimiento exponencial mejorará antes que el lineal porque reduce $\varepsilon$ más rápido.
+
+La Tabla~\ref{tab:exp3} y la Figura~\ref{fig:exp3} confirman la predicción. Con $\varepsilon$ fijo, la recompensa de los últimos $100$ episodios permanece en $-150{,}04 \pm 13{,}99$, mientras que el decaimiento exponencial alcanza $-15{,}96 \pm 1{,}06$ y el lineal $-24{,}06 \pm 5{,}28$. El esquema exponencial también obtiene la mejor recompensa media a lo largo de todo el entrenamiento ($-44{,}81$ frente a $-89{,}72$ del lineal), ya que llega al piso cerca del episodio $340$. Las tres variantes coinciden en evaluación ($-13$): el decaimiento no cambia la política aprendida, sino el costo de aprenderla.
+
+\begin{table}[htbp]
+\centering
+\caption{Experimento 3: esquemas de $\varepsilon$ en \texttt{CliffWalking-v0} ($\varepsilon_0 = 0{,}3$, $10$ semillas).}
+\label{tab:exp3}
+\small
+\resizebox{\columnwidth}{!}{\input{tablas/tab_exp3_decaimiento.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_exp3_decaimiento_epsilon.png}
+\caption{Experimento 3: (a)~evolución de $\varepsilon$ por esquema y (b)~recompensa de entrenamiento con banda $\mu \pm \sigma$.}
+\label{fig:exp3}
+\end{figure}
+
+\subsection{Experimento 4: recompensa media con varias semillas}
+
+\textbf{Pregunta:} ¿cuánto varía el aprendizaje entre semillas? Se entrenó \texttt{Taxi-v3} ($|\mathcal{S}| \times |\mathcal{A}| = 3\,000$ parámetros) con las $10$ semillas y la configuración base. \textbf{Predicción:} recompensas iniciales muy negativas y dispersas, que convergen hacia un valor común.
+
+Durante los primeros $100$ episodios la recompensa media es $-254{,}39 \pm 7{,}23$; en los últimos $100$ sube a $1{,}94 \pm 0{,}68$, por lo que la desviación entre semillas se reduce en un orden de magnitud (Tabla~\ref{tab:exp4} y Figura~\ref{fig:exp4}). En evaluación voraz, las $10$ semillas completan el $100\,\%$ de los viajes con $7{,}88 \pm 0{,}65$ puntos en $13{,}1$ pasos promedio. La brecha entre entrenamiento y evaluación se debe a que $\varepsilon = 0{,}1$ ejecuta acciones aleatorias, incluidas recogidas y entregas ilegales ($-10$).
+
+\begin{table}[htbp]
+\centering
+\caption{Experimento 4: variabilidad entre semillas en \texttt{Taxi-v3}.}
+\label{tab:exp4}
+\small
+\resizebox{0.85\columnwidth}{!}{\input{tablas/tab_exp4_taxi.tex}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_exp4_taxi_semillas.png}
+\caption{Experimento 4 en \texttt{Taxi-v3}: (a)~recompensa de entrenamiento con banda $\mu \pm \sigma$ y (b)~recompensa de evaluación por semilla.}
+\label{fig:exp4}
+\end{figure}
+
+\subsection{Experimento 5: entorno determinista frente a estocástico}
+
+\textbf{Pregunta:} ¿cómo afecta el deslizamiento de \texttt{FrozenLake-v1} a la tasa de éxito y a la ruta elegida? Solo se cambia \texttt{is\_slippery}. Como referencia, la política óptima de iteración de valores se evaluó con las mismas semillas. \textbf{Predicción:} $100\,\%$ de éxito en el caso determinista; en el estocástico, menor éxito, más varianza, episodios más largos y rutas que se alejan de los hoyos.
+
+Los resultados de la Tabla~\ref{tab:exp5} confirman la predicción. En el entorno determinista el agente alcanza la meta en el $100\,\%$ de los episodios con la ruta mínima de $6$ pasos. Con deslizamiento, el éxito cae a $71{,}6 \pm 5{,}6\,\%$ y los episodios se alargan a $43{,}6$ pasos. Este valor está muy cerca del techo teórico: la propia política óptima de iteración de valores solo logra $72{,}9 \pm 5{,}1\,\%$, porque cada acción se ejecuta como se eligió únicamente con probabilidad $1/3$. La Figura~\ref{fig:exp5} muestra que la política aprendida (semilla $0$) coincide con la óptima en $10$ de las $12$ celdas no terminales y adopta una estrategia conservadora: en lugar de avanzar directo hacia la meta, empuja contra los bordes o en dirección opuesta a los hoyos, de modo que un deslizamiento perpendicular no lo haga caer.
+
+\begin{table}[htbp]
+\centering
+\caption{Experimento 5: \texttt{FrozenLake-v1} determinista frente a estocástico ($10$ semillas, $100$ episodios de evaluación).}
+\label{tab:exp5}
+\small
+\resizebox{\columnwidth}{!}{\input{tablas/tab_exp5_frozen.tex}}
+\end{table}
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_exp5_frozen_det_vs_est.png}
+\caption{Experimento 5: (a)~tasa de éxito en entrenamiento ($\mu \pm \sigma$); políticas aprendidas (semilla $0$) en el entorno (b)~determinista y (c)~estocástico; (d)~política óptima de iteración de valores en el entorno estocástico.}
+\label{fig:exp5}
+\end{figure*}
+
+\subsection{Síntesis de hallazgos}
+
+\begin{enumerate}
+    \item \textit{Q-Learning} recupera la política óptima de iteración de valores en todas las semillas de los entornos deterministas y, en \texttt{FrozenLake-v1} estocástico, queda a $1{,}3$ puntos porcentuales del óptimo teórico.
+    \item La recompensa de entrenamiento no mide la calidad de la política aprendida: con $\varepsilon$ alto el agente entrena peor, pero aprende la misma política voraz (\textit{off-policy}).
+    \item Un $\alpha$ alto acelera el aprendizaje en entornos deterministas, pero lo desestabiliza en entornos estocásticos; un $\gamma$ bajo impide propagar recompensas lejanas.
+    \item El decaimiento de $\varepsilon$, sobre todo el exponencial, reduce el costo de explorar sin cambiar la política final.
+    \item La dispersión entre semillas es alta al inicio y se reduce al converger, lo que justifica el protocolo de $10$ semillas con reporte $\mu \pm \sigma$.
+\end{enumerate}
