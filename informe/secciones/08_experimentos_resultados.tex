@@ -61,7 +61,7 @@ La Tabla~\ref{tab:exp1} confirma la predicción: las $10$ semillas reproducen ex
 
 \textbf{Pregunta:} ¿cómo afecta cada hiperparámetro, por separado, a la velocidad de aprendizaje y a la estabilidad? Se ejecutaron cuatro barridos de un solo factor (Tabla~\ref{tab:exp2} y Figura~\ref{fig:exp2}).
 
-\textbf{Tasa de aprendizaje $\alpha$ en un entorno determinista.} Con solo $200$ episodios en \texttt{CliffWalking-v0}, $\alpha = 0{,}01$ no alcanza la meta en ninguna semilla (evaluación truncada en $200$ pasos) y $\alpha = 0{,}1$ la alcanza solo en $2$ de $10$ semillas ($20 \pm 40\,\%$ de éxito). En cambio, $\alpha \geq 0{,}5$ aprende la ruta óptima de $13$ pasos en todas. Como las transiciones son deterministas, la varianza de los objetivos TD es prácticamente nula y un paso grande solo acelera la propagación del valor desde la meta, como se predijo.
+\textbf{Tasa de aprendizaje $\alpha$ en un entorno determinista.} En este barrido el horizonte se acorta intencionalmente a $200$ episodios (frente a los $500$ de la línea base) para que la diferencia de velocidad entre valores de $\alpha$ sea visible antes de que todas las configuraciones converjan. Con ese horizonte, $\alpha = 0{,}01$ no alcanza la meta en ninguna semilla (evaluación truncada en $200$ pasos) y $\alpha = 0{,}1$ la alcanza solo en $2$ de $10$ semillas ($20 \pm 40\,\%$ de éxito). En cambio, $\alpha \geq 0{,}5$ aprende la ruta óptima de $13$ pasos en todas. Como las transiciones son deterministas, la varianza de los objetivos TD es prácticamente nula y un paso grande solo acelera la propagación del valor desde la meta, como se predijo.
 
 \textbf{Tasa de aprendizaje $\alpha$ en un entorno estocástico.} En \texttt{FrozenLake-v1} con deslizamiento, el mejor valor es $\alpha = 0{,}1$ ($71{,}6 \pm 5{,}6\,\%$ de éxito). Con $\alpha = 0{,}9$ el éxito cae a $19{,}1 \pm 16{,}7\,\%$ y la desviación entre semillas se triplica. De acuerdo con el análisis de la Sección~\ref{subsec:fundamento_c5}, un $\alpha$ alto conserva casi toda la varianza del objetivo TD: cada resbalón reemplaza el valor acumulado y $Q$ oscila en lugar de promediar las transiciones aleatorias~\cite{robbins1951stochastic, watkins1992qlearning}. En el extremo opuesto, $\alpha = 0{,}01$ es demasiado lento para $3\,000$ episodios ($8{,}4\,\%$).
 
@@ -98,18 +98,18 @@ La Tabla~\ref{tab:exp3} y la Figura~\ref{fig:exp3} confirman la predicción. Con
 \input{tablas/tab_exp3_decaimiento.tex}
 \end{table*}
 
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
 \centering
-\includegraphics[width=\columnwidth]{figuras/fig_exp3_decaimiento_epsilon.png}
+\includegraphics[width=0.85\textwidth]{figuras/fig_exp3_decaimiento_epsilon.png}
 \caption{Experimento 3: (a)~evolución de $\varepsilon$ por esquema y (b)~recompensa de entrenamiento con banda $\mu \pm \sigma$.}
 \label{fig:exp3}
-\end{figure}
+\end{figure*}
 
 \subsection{Experimento 4: recompensa media con varias semillas}
 
-\textbf{Pregunta:} ¿cuánto varía el aprendizaje entre semillas y qué tan cerca del óptimo termina? Se entrenó \texttt{Taxi-v3} ($|\mathcal{S}| \times |\mathcal{A}| = 3\,000$ parámetros) con las $10$ semillas y la configuración base; como referencia, la política óptima de iteración de valores se evaluó sobre los mismos $20$ episodios (mismos estados iniciales) de cada semilla. \textbf{Predicción:} recompensas iniciales muy negativas y dispersas que convergen hacia un valor común, cercano al óptimo en evaluación.
+\textbf{Pregunta:} ¿cuánto varía el aprendizaje entre semillas y qué tan cerca del óptimo termina? Se entrenó \texttt{Taxi-v3} ($|\mathcal{S}| \times |\mathcal{A}| = 3\,000$ parámetros) con las $10$ semillas y la configuración base; como referencia, la política óptima de iteración de valores se evaluó partiendo exactamente de los mismos $20$ estados iniciales que recorrió \texttt{evaluar()} en cada semilla. Este emparejamiento se hace de forma explícita, fijando el estado del entorno al inicio de cada episodio, porque en \texttt{Taxi-v3} la función \texttt{step()} consume el generador aleatorio del entorno: si dos políticas dan un número distinto de pasos, los reinicios posteriores producen estados iniciales diferentes y la comparación dejaría de ser pareada. \textbf{Predicción:} recompensas iniciales muy negativas y dispersas que convergen hacia un valor común, cercano al óptimo en evaluación.
 
-Durante los primeros $100$ episodios la recompensa media es $-254{,}39 \pm 7{,}23$; en los últimos $100$ sube a $1{,}94 \pm 0{,}68$, por lo que la desviación entre semillas se reduce en un orden de magnitud (Tabla~\ref{tab:exp4} y Figura~\ref{fig:exp4}). En evaluación voraz, las $10$ semillas completan el $100\,\%$ de los viajes con un retorno de $7{,}88 \pm 0{,}65$ en $13{,}1$ pasos, frente a $7{,}91 \pm 0{,}68$ de la política óptima; la brecha media es de apenas $0{,}04$ puntos. La diferencia entre entrenamiento y evaluación se debe a que $\varepsilon = 0{,}1$ ejecuta acciones aleatorias, incluidas recogidas y entregas ilegales ($-10$).
+Durante los primeros $100$ episodios la recompensa media es $-254{,}39 \pm 7{,}23$; en los últimos $100$ sube a $1{,}94 \pm 0{,}68$, por lo que la desviación entre semillas se reduce en un orden de magnitud (Tabla~\ref{tab:exp4} y Figura~\ref{fig:exp4}). En evaluación voraz, las $10$ semillas completan el $100\,\%$ de los viajes con un retorno de $7{,}880 \pm 0{,}651$ en $13{,}1$ pasos, frente a $7{,}920 \pm 0{,}640$ de la política óptima desde los mismos estados iniciales; la brecha media es de apenas $0{,}040 \pm 0{,}066$ puntos. La diferencia entre entrenamiento y evaluación se debe a que $\varepsilon = 0{,}1$ ejecuta acciones aleatorias, incluidas recogidas y entregas ilegales ($-10$).
 
 \begin{table}[htbp]
 \centering
@@ -119,18 +119,18 @@ Durante los primeros $100$ episodios la recompensa media es $-254{,}39 \pm 7{,}2
 \input{tablas/tab_exp4_taxi.tex}
 \end{table}
 
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
 \centering
-\includegraphics[width=\columnwidth]{figuras/fig_exp4_taxi_semillas.png}
+\includegraphics[width=0.85\textwidth]{figuras/fig_exp4_taxi_semillas.png}
 \caption{Experimento 4 en \texttt{Taxi-v3}: (a)~recompensa de entrenamiento con banda $\mu \pm \sigma$ y (b)~recompensa de evaluación por semilla.}
 \label{fig:exp4}
-\end{figure}
+\end{figure*}
 
 \subsection{Experimento 5: entorno determinista frente a estocástico}
 
 \textbf{Pregunta:} ¿cómo afecta el deslizamiento de \texttt{FrozenLake-v1} a la tasa de éxito y a la ruta elegida? Solo se cambia \texttt{is\_slippery}. Como referencia, la política óptima de iteración de valores se evaluó con las mismas semillas. \textbf{Predicción:} $100\,\%$ de éxito en el caso determinista; en el estocástico, menor éxito, más varianza, episodios más largos y rutas que se alejan de los hoyos.
 
-Los resultados de la Tabla~\ref{tab:exp5} confirman la predicción. En el entorno determinista el agente alcanza la meta en el $100\,\%$ de los episodios con la ruta mínima de $6$ pasos. Con deslizamiento, el éxito cae a $71{,}6 \pm 5{,}6\,\%$ y los episodios se alargan a $43{,}6$ pasos. Este valor está muy cerca del techo teórico: la propia política óptima de iteración de valores solo logra $72{,}9 \pm 5{,}1\,\%$, porque cada acción se ejecuta como se eligió únicamente con probabilidad $1/3$. La Figura~\ref{fig:exp5} muestra que la política aprendida (semilla $0$) coincide con la óptima en $9$ de las $11$ celdas no terminales; las dos diferencias (estados $2$ y $3$) están en la fila superior, fuera de la ruta más probable. El agente adopta una estrategia conservadora: en lugar de avanzar directo hacia la meta, empuja contra los bordes o en dirección opuesta a los hoyos, de modo que un deslizamiento perpendicular no lo haga caer.
+Los resultados de la Tabla~\ref{tab:exp5} confirman la predicción. En el entorno determinista el agente alcanza la meta en el $100\,\%$ de los episodios con la ruta mínima de $6$ pasos. Con deslizamiento, el éxito cae a $71{,}6 \pm 5{,}6\,\%$ y los episodios se alargan a $43{,}6$ pasos. Este valor está muy cerca del techo teórico: la propia política óptima de iteración de valores solo logra $72{,}9 \pm 5{,}1\,\%$, porque cada acción se ejecuta como se eligió únicamente con probabilidad $1/3$. En la misma línea, la brecha entre $\max_a Q(s_0, a)$ y $V^*(s_0)$ es nula en el caso determinista y de $0{,}037 \pm 0{,}020$ en el estocástico. La dispersión de la propia referencia ($\pm 5{,}1$ puntos) y el hecho de que Q-Learning supere puntualmente a la política óptima en algunas semillas (por ejemplo, $82\,\%$ frente a $80\,\%$ en la semilla $3$ y $77\,\%$ frente a $73\,\%$ en la semilla $4$) no indican que el agente supere el óptimo teórico: se deben a la varianza Monte Carlo de estimar una probabilidad con solo $100$ episodios estocásticos, cuyo error estándar binomial es $\sqrt{p(1-p)/100} \approx 4{,}4$ puntos para $p \approx 0{,}73$, y al límite de truncamiento de $100$ pasos. La Figura~\ref{fig:exp5} muestra que la política aprendida (semilla $0$) coincide con la óptima en $9$ de las $11$ celdas no terminales; las dos diferencias (estados $2$ y $3$) están en la fila superior, fuera de la ruta más probable. El agente adopta una estrategia conservadora: en lugar de avanzar directo hacia la meta, empuja contra los bordes o en dirección opuesta a los hoyos, de modo que un deslizamiento perpendicular no lo haga caer.
 
 \begin{table}[htbp]
 \centering
@@ -150,7 +150,7 @@ Los resultados de la Tabla~\ref{tab:exp5} confirman la predicción. En el entorn
 \subsection{Síntesis de hallazgos}
 
 \begin{enumerate}
-    \item \textit{Q-Learning} recupera la política óptima de iteración de valores en todas las semillas de los entornos deterministas, queda a $0{,}04$ puntos del retorno óptimo en \texttt{Taxi-v3} y a $1{,}3$ puntos porcentuales del éxito óptimo en \texttt{FrozenLake-v1} estocástico.
+    \item \textit{Q-Learning} recupera una política óptima (mismo retorno y misma longitud de episodio que la de iteración de valores) en todas las semillas de los entornos deterministas, aunque en \texttt{FrozenLake-v1} determinista existen varias políticas óptimas equivalentes y la coincidencia celda a celda puede variar entre semillas; además, queda a $0{,}04$ puntos del retorno óptimo en \texttt{Taxi-v3} y a $1{,}3$ puntos porcentuales del éxito óptimo en \texttt{FrozenLake-v1} estocástico.
     \item La recompensa de entrenamiento no mide la calidad de la política aprendida: con $\varepsilon$ alto el agente entrena peor, pero aprende la misma política voraz (\textit{off-policy}).
     \item Un $\alpha$ alto acelera el aprendizaje en entornos deterministas, pero lo desestabiliza en entornos estocásticos; un $\gamma$ bajo impide propagar recompensas lejanas.
     \item El decaimiento de $\varepsilon$, sobre todo el exponencial, reduce el costo de explorar sin cambiar la política final.
