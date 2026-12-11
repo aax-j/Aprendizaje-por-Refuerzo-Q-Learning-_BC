@@ -1,21 +1,21 @@
-\begin{tabular}{@{}llrr@{}}
+\begin{tabular}{@{}llrrrr@{}}
 \toprule
-Entorno & Valor & Entren. (últ. 100) & Evaluación \\
+Entorno & Valor & Entren. (últ. 100) & Retorno eval. & Éxito eval. & Pasos eval. \\
 \midrule
-CliffWalking (200 ep.) & $\alpha=0{,}01$ & $-216{,}31 \pm 11{,}00$ & $-200{,}0 \pm 0{,}0$ \\
-CliffWalking (200 ep.) & $\alpha=0{,}1$ & $-59{,}24 \pm 7{,}35$ & $-162{,}6 \pm 74{,}8$ \\
-CliffWalking (200 ep.) & $\alpha=0{,}5$ & $-49{,}80 \pm 4{,}53$ & $-13{,}0 \pm 0{,}0$ \\
-CliffWalking (200 ep.) & $\alpha=0{,}9$ & $-55{,}16 \pm 7{,}43$ & $-13{,}0 \pm 0{,}0$ \\
-FrozenLake est. & $\alpha=0{,}01$ & $7{,}0 \pm 4{,}8$\,\% & $8{,}4 \pm 8{,}7$\,\% \\
-FrozenLake est. & $\alpha=0{,}1$ & $51{,}7 \pm 4{,}4$\,\% & $71{,}6 \pm 5{,}6$\,\% \\
-FrozenLake est. & $\alpha=0{,}5$ & $35{,}0 \pm 7{,}0$\,\% & $53{,}4 \pm 15{,}5$\,\% \\
-FrozenLake est. & $\alpha=0{,}9$ & $22{,}6 \pm 5{,}1$\,\% & $19{,}1 \pm 16{,}7$\,\% \\
-FrozenLake est. & $\gamma=0{,}1$ & $4{,}6 \pm 2{,}0$\,\% & $5{,}7 \pm 3{,}5$\,\% \\
-FrozenLake est. & $\gamma=0{,}5$ & $6{,}3 \pm 3{,}4$\,\% & $9{,}4 \pm 3{,}0$\,\% \\
-FrozenLake est. & $\gamma=0{,}9$ & $40{,}1 \pm 7{,}8$\,\% & $46{,}9 \pm 17{,}7$\,\% \\
-FrozenLake est. & $\gamma=0{,}99$ & $51{,}7 \pm 4{,}4$\,\% & $71{,}6 \pm 5{,}6$\,\% \\
-CliffWalking (500 ep.) & $\varepsilon=0{,}01$ & $-15{,}35 \pm 1{,}64$ & $-13{,}0 \pm 0{,}0$ \\
-CliffWalking (500 ep.) & $\varepsilon=0{,}1$ & $-46{,}47 \pm 9{,}38$ & $-13{,}0 \pm 0{,}0$ \\
-CliffWalking (500 ep.) & $\varepsilon=0{,}3$ & $-150{,}04 \pm 13{,}99$ & $-13{,}0 \pm 0{,}0$ \\
+CliffWalking (200 ep.) & $\alpha=0{,}01$ & $-216{,}31 \pm 11{,}00$ & $-200{,}0 \pm 0{,}0$ & $0{,}0 \pm 0{,}0$\,\% & $200{,}0 \pm 0{,}0$ \\
+CliffWalking (200 ep.) & $\alpha=0{,}1$ & $-59{,}24 \pm 7{,}35$ & $-162{,}6 \pm 74{,}8$ & $20{,}0 \pm 40{,}0$\,\% & $162{,}6 \pm 74{,}8$ \\
+CliffWalking (200 ep.) & $\alpha=0{,}5$ & $-49{,}80 \pm 4{,}53$ & $-13{,}0 \pm 0{,}0$ & $100{,}0 \pm 0{,}0$\,\% & $13{,}0 \pm 0{,}0$ \\
+CliffWalking (200 ep.) & $\alpha=0{,}9$ & $-55{,}16 \pm 7{,}43$ & $-13{,}0 \pm 0{,}0$ & $100{,}0 \pm 0{,}0$\,\% & $13{,}0 \pm 0{,}0$ \\
+FrozenLake est. & $\alpha=0{,}01$ & $7{,}0 \pm 4{,}8$\,\% & --- & $8{,}4 \pm 8{,}7$\,\% & $8{,}6 \pm 5{,}3$ \\
+FrozenLake est. & $\alpha=0{,}1$ & $51{,}7 \pm 4{,}4$\,\% & --- & $71{,}6 \pm 5{,}6$\,\% & $43{,}6 \pm 3{,}4$ \\
+FrozenLake est. & $\alpha=0{,}5$ & $35{,}0 \pm 7{,}0$\,\% & --- & $53{,}4 \pm 15{,}5$\,\% & $49{,}7 \pm 12{,}7$ \\
+FrozenLake est. & $\alpha=0{,}9$ & $22{,}6 \pm 5{,}1$\,\% & --- & $19{,}1 \pm 16{,}7$\,\% & $59{,}4 \pm 31{,}3$ \\
+FrozenLake est. & $\gamma=0{,}1$ & $4{,}6 \pm 2{,}0$\,\% & --- & $5{,}7 \pm 3{,}5$\,\% & $7{,}4 \pm 2{,}2$ \\
+FrozenLake est. & $\gamma=0{,}5$ & $6{,}3 \pm 3{,}4$\,\% & --- & $9{,}4 \pm 3{,}0$\,\% & $8{,}9 \pm 1{,}5$ \\
+FrozenLake est. & $\gamma=0{,}9$ & $40{,}1 \pm 7{,}8$\,\% & --- & $46{,}9 \pm 17{,}7$\,\% & $29{,}8 \pm 8{,}2$ \\
+FrozenLake est. & $\gamma=0{,}99$ & $51{,}7 \pm 4{,}4$\,\% & --- & $71{,}6 \pm 5{,}6$\,\% & $43{,}6 \pm 3{,}4$ \\
+CliffWalking (500 ep.) & $\varepsilon=0{,}01$ & $-15{,}35 \pm 1{,}64$ & $-13{,}0 \pm 0{,}0$ & $100{,}0 \pm 0{,}0$\,\% & $13{,}0 \pm 0{,}0$ \\
+CliffWalking (500 ep.) & $\varepsilon=0{,}1$ & $-46{,}47 \pm 9{,}38$ & $-13{,}0 \pm 0{,}0$ & $100{,}0 \pm 0{,}0$\,\% & $13{,}0 \pm 0{,}0$ \\
+CliffWalking (500 ep.) & $\varepsilon=0{,}3$ & $-150{,}04 \pm 13{,}99$ & $-13{,}0 \pm 0{,}0$ & $100{,}0 \pm 0{,}0$\,\% & $13{,}0 \pm 0{,}0$ \\
 \bottomrule
 \end{tabular}
