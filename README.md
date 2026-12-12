@@ -30,7 +30,7 @@
 | **Persona 2** | Implementación desde cero | `C3` | `src/`, `datos/`, `06_implementacion.tex` | *Por asignar* |
 | **Persona 3** | Coordinación y metodología + Verificación (QA) | `CRISP-ML(Q)`, `E2` (Git), `C4` | `docs/`, `README.md`, `requirements.txt`, `.gitignore`, `tests/`, `05_metodologia.tex`, `07_verificacion.tex` | *Por asignar* |
 | **Persona 4** | Experimentación y análisis | `C5` | `notebooks/experimentos.ipynb`, `datos/resultados/`, `informe/figuras/`, `informe/tablas/`, `08_experimentos_resultados.tex` | *Por asignar* |
-| **Persona 5** | Simulador | `C6`, `E4` | `simulador/app.py`, `informe/figuras/` (capturas), `09_simulador.tex` | *Por asignar* |
+| **Persona 5** | Simulador | `C6`, `E4` | `simulador/app.py`, `informe/figuras/` (capturas), `09_simulador.tex` | Allison Jaramillo |
 | **Persona 6** | Documentación | `E1`, `E3`, Demo | `informe/main.tex`, `referencias.bib`, `plantilla/`, `01_resumen.tex`, `02_introduccion.tex`, `10_discusion_conclusiones.tex`, `11_anexo.tex`, `notebooks/demo.ipynb`, `presentacion/` | *Por asignar* |
 
 ---
@@ -304,11 +304,21 @@ python3.11 -m venv .venv
 
 ### 5.4 Comando único del simulador interactivo (`C6` / `E4`)
 
+En **Windows (PowerShell)** desde la raíz del repositorio (con el entorno virtual `.venv`):
+
 ```powershell
-.\.venv\Scripts\streamlit.exe run simulador/app.py
+.\.venv\Scripts\python.exe -m streamlit run simulador/app.py
 ```
 
-*(Implementación final de `simulador/app.py` y confirmación del comando único pendientes de cierre por Persona 5.)*
+*(Alternativa directa: `.\.venv\Scripts\streamlit.exe run simulador/app.py`)*
+
+En **Linux / macOS** desde la raíz del repositorio:
+
+```bash
+.venv/bin/python -m streamlit run simulador/app.py
+```
+
+*(Entregable `C6` / `E4` implementado y verificado 100 % offline por Persona 5 — Allison Jaramillo.)*
 
 ### 5.5 Generación del informe en LaTeX (`E1`)
 

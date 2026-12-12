@@ -1,0 +1,94 @@
+\section{Simulador}
+\label{sec:simulador}
+
+Para dar cumplimiento al componente $\text{C6}$ y al entregable $\text{E4}$, se desarrolló una aplicación interactiva paso a paso en \texttt{simulador/app.py} utilizando Streamlit (\texttt{streamlit==1.41.1}) y Matplotlib (\texttt{matplotlib==3.10.8}). El simulador opera $100\,\%$ \textit{offline}, utiliza exclusivamente las dependencias autorizadas en \texttt{requirements.txt} y se ejecuta mediante un único comando desde la raíz del repositorio:
+\begin{verbatim}
+.\.venv\Scripts\streamlit.exe run simulador/app.py
+\end{verbatim}
+(en sistemas Linux o macOS: \texttt{.venv/bin/streamlit run simulador/app.py}).
+
+\subsection{Arquitectura desacoplada y consumo de \texttt{historial\_}}
+\label{subsec:arquitectura_simulador}
+
+Una restricción central de diseño consiste en evitar cualquier duplicación de la lógica matemática de \textit{Q-Learning} o de programación dinámica dentro de la interfaz gráfica. En consecuencia, \texttt{simulador/app.py} importa directamente las clases y funciones verificadas en la Sección~\ref{sec:verificacion}: \texttt{AgenteQLearning} e \texttt{iteracion\_de\_valores} desde \texttt{src/modelo\_propio.py}, junto con \texttt{crear\_entorno}, \texttt{obtener\_metadatos\_entorno} y \texttt{Cuadricula3x3} desde \texttt{datos/entornos.py}.
+
+El flujo de ejecución separa el entrenamiento de la exploración visual en tres etapas:
+\begin{enumerate}
+    \item \textbf{Entrenamiento en lote único y estado en sesión:} al pulsar el botón de entrenamiento, el agente ejecuta una sola llamada \texttt{entrenar(entorno, episodios, reiniciar=True)} con la semilla fijada (\texttt{random\_state}) y almacena en \texttt{st.session\_state} la instancia entrenada, los metadatos estructurales del entorno, la evaluación voraz (\texttt{evaluar()} con $\varepsilon = 0$) y la referencia óptima de \texttt{iteracion\_de\_valores()}. Esta estrategia evita re-entrenar el modelo al mover controles de visualización y preserva la integridad matemática del decaimiento lineal de $\varepsilon$.
+    \item \textbf{Lectura directa de \texttt{historial\_}:} la navegación episodio a episodio indexa exclusivamente las capturas reales guardadas en \texttt{agente.historial\_} (cada una con copias independientes de \texttt{Q}, \texttt{V}, \texttt{politica}, \texttt{recompensa\_total}, \texttt{pasos}, \texttt{epsilon}, \texttt{exito} y \texttt{trayectoria}). Para entrenamientos extensos ($1\,500$--$3\,000$ episodios), el simulador ajusta automáticamente \texttt{guardar\_historial\_cada} para mantener bajo consumo de memoria y tiempos de respuesta aptos para la defensa en vivo ($< 3\,\text{s}$ por corrida).
+    \item \textbf{Adaptación estructural por entorno:} los símbolos y nombres de acciones se obtienen siempre desde \texttt{obtener\_metadatos\_entorno()} para respetar las distintas codificaciones de Gymnasium (por ejemplo, la acción~$0$ es ``Arriba'' en \texttt{CliffWalking-v0} pero ``Izquierda'' en \texttt{FrozenLake-v1}). Además, las celdas terminales, hoyos, trampas (\texttt{P}) y el acantilado (\texttt{C}) se enmascaran fuera de la escala de color para no distorsionar el mapa de calor de los estados transitables; los empates exactos en $Q(s,\cdot)$ se distinguen con el símbolo ``$\cdot$'' para evitar interpretaciones erróneas del desempate por menor índice guardado en \texttt{historial\_}.
+\end{enumerate}
+
+\subsection{Controles de hiperparámetros y vistas interactivas}
+\label{subsec:controles_simulador}
+
+La barra lateral concentra los controles de configuración y escenarios preconfigurados alineados con $\text{C2}$, $\text{C5}$ y la guía de defensa (Tabla~\ref{tab:controles_simulador}). El área principal presenta una fila de indicadores clave ($|\mathcal{S}| \times |\mathcal{A}|$, recompensa de entrenamiento, retorno y éxito en evaluación voraz, y tiempo de ejecución) y cinco pestañas sincronizadas:
+
+\begin{table}[htbp]
+\centering
+\caption{Controles principales implementados en la barra lateral de \texttt{simulador/app.py}.}
+\label{tab:controles_simulador}
+\small
+\begin{tabularx}{\columnwidth}{@{} p{2.35cm} X @{}}
+\toprule
+\textbf{Control} & \textbf{Rango / opciones y función en el simulador} \\
+\midrule
+Escenario preconfigurado & \textit{Personalizado} y $9$ escenarios guiados ($\text{C2}$, $\text{Exp.~1--5}$ y casos de defensa como $Q_0=+5$ o sesgo de desempate). \\
+\addlinespace[2pt]
+Entorno MDP & \texttt{Cuadricula3x3}, \texttt{CliffWalking-v0}, \texttt{FrozenLake-v1} (\texttt{is\_slippery}, mapas $4\times 4$/$8\times 8$) y \texttt{Taxi-v3}. \\
+\addlinespace[2pt]
+$\alpha$, $\gamma$, $\varepsilon_0$ & Deslizadores continuos: $\alpha \in [0{,}01, 1]$, $\gamma \in [0, 1]$, $\varepsilon_0 \in [0, 1]$. \\
+\addlinespace[2pt]
+Decaimiento de $\varepsilon$ & \texttt{ninguno}, \texttt{exponencial} (con $\varepsilon_{\min}$ y $d \in [0{,}5, 1]$) o \texttt{lineal} (con $\varepsilon_{\min}$). \\
+\addlinespace[2pt]
+Desempate y $Q_0$ & Regla de desempate (\texttt{primero} / \texttt{aleatorio}) e inicialización $Q_0 \in [-10, 20]$. \\
+\addlinespace[2pt]
+Episodios, pasos y semilla & Episodios $[10, 3\,000]$, límite de pasos $[10, 500]$, semilla \texttt{random\_state} y frecuencia de \texttt{historial\_}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Cuadrícula y animación:} muestra el mapa de calor de $V(s) = \max_a Q(s, a)$ (o la descomposición en cuatro triángulos con cada $Q(s, a)$ en cuadrículas de cuatro acciones), las flechas de la política $\pi(s)$ evolucionando episodio a episodio y la animación paso a paso del agente tanto en el episodio de entrenamiento ($\varepsilon$-voraz) como en la evaluación voraz ($\varepsilon = 0$). En \texttt{Taxi-v3} ($|\mathcal{S}| = 500$, $|\mathcal{A}| = 6$), la interfaz proyecta dinámicamente la cuadrícula $5\times 5$ correspondiente al par $(\text{pasajero}, \text{destino})$ mediante \texttt{encode()} y \texttt{decode()}, dibujando las paredes internas y las paradas \texttt{R}, \texttt{G}, \texttt{Y} y \texttt{B}.
+    \item \textbf{Curvas de aprendizaje:} grafica cuatro paneles sincronizados con una línea vertical en el episodio seleccionado: recompensa acumulada (con media móvil ajustable), longitud de episodio, evolución de $\varepsilon$ y cambio máximo entre capturas $\|\Delta Q\|_\infty = \max_{s,a} |Q_t(s,a) - Q_{t-1}(s,a)|$.
+    \item \textbf{Comparación con óptimo (Iteración de Valores):} despliega lado a lado la política aprendida frente a $(V^*, \pi^*)$ de \texttt{iteracion\_de\_valores()}, resaltando con borde rojo discontinuo los estados donde $\pi(s) \neq \pi^*(s)$ e informando el porcentaje de coincidencia y la brecha $|V(s_0) - V^*(s_0)|$.
+    \item \textbf{Inspector de tabla $Q$:} permite seleccionar cualquier estado $s$ para visualizar en gráfico de barras sus valores $Q(s, a)$, detectar empates y exportar la matriz $Q$ del episodio activo en formato CSV.
+    \item \textbf{Ejemplo resuelto a mano ($\text{C2}$ · $3\times 3$):} reproduce paso a paso las $10$ transiciones controladas de la Sección~\ref{subsec:ejemplo_a_mano} llamando a \texttt{AgenteQLearning.actualizar\_q()}, permitiendo inspeccionar la propagación hacia atrás hasta obtener la matriz final verificada ($-0{,}875$, $-0{,}750$, $-5{,}000$, $1{,}500$ y $7{,}500$).
+\end{itemize}
+
+\subsection{Evidencia visual del funcionamiento}
+\label{subsec:capturas_simulador}
+
+Las Figuras~\ref{fig:simulador_cliff} a~\ref{fig:simulador_taxi} ilustran el comportamiento del simulador en escenarios representativos del estudio experimental ($\text{C5}$) y del ejemplo de verificación ($\text{C2}$).
+
+% Figura 1 del simulador: CliffWalking mapa de calor, flechas y ruta óptima
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_simulador_cliff_ruta.png}
+\caption{Simulador interactivo en \texttt{CliffWalking-v0} ($|\mathcal{S}|\times|\mathcal{A}|=192$): mapa de calor de $V(s)$ con acantilado enmascarado (\texttt{C}), flechas de política aprendida y animación de la trayectoria voraz óptima de $13$ pasos (retorno $-13{,}00$) frente a $-27{,}98$ en los últimos $100$ episodios de entrenamiento.}
+\label{fig:simulador_cliff}
+\end{figure*}
+
+% Figura 2 del simulador: Curvas de aprendizaje en CliffWalking
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_simulador_cliff_curvas.png}
+\caption{Pestaña de curvas de aprendizaje del simulador en \texttt{CliffWalking-v0} ($500$ episodios, $\varepsilon = 0{,}1$ fijo): recompensa acumulada con media móvil, pasos por episodio, evolución de $\varepsilon$ y caída de $\|\Delta Q\|_\infty$ entre capturas de \texttt{historial\_}.}
+\label{fig:simulador_curvas}
+\end{figure*}
+
+% Figura 3 del simulador: Comparación con Iteración de Valores en FrozenLake estocástico
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_simulador_frozen_vi.png}
+\caption{Comparación directa entre \textit{Q-Learning} ($3\,000$ episodios, semilla~$0$) e Iteración de Valores en \texttt{FrozenLake-v1} estocástico: coincidencia de política en $9/11$ estados transitables ($81{,}8\,\%$), brecha $|V(s_0)-V^*(s_0)| = 0{,}0386$ y marcado automático de las dos diferencias en la fila superior.}
+\label{fig:simulador_frozen_vi}
+\end{figure*}
+
+% Figura 4 del simulador: Proyección 5x5 y animación paso a paso en Taxi-v3
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_simulador_taxi_5x5.png}
+\caption{Proyección $5\times 5$ del simulador para \texttt{Taxi-v3} ($3\,000$ parámetros): mapa de calor y política condicionada al pasajero a bordo (\texttt{T+}) con destino \texttt{Y$\star$}, paredes internas reales y animación paso a paso en evaluación voraz ($100\,\%$ de éxito).}
+\label{fig:simulador_taxi}
+\end{figure*}
